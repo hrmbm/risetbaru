@@ -449,3 +449,147 @@ test('Work Rules Jobcode merge, green XLSX export button, and Superadmin balance
   assert.ok(html.includes('exportEmployeePersonalFilesXlsx'), 'exportEmployeePersonalFilesXlsx helper exists');
 });
 
+test('rhDefaultSecondaryOfficesForEmployee and rhResolveEmployeeSecondaryOffices handle PM Pasuruan default vs custom overrides', () => {
+  const { rhDefaultSecondaryOfficesForEmployee, rhResolveEmployeeSecondaryOffices } = loadPureHelpersFromHtml();
+  const plain = (v) => JSON.parse(JSON.stringify(v));
+  const branches = ['Pasuruan', 'Surabaya'];
+
+  // Example: M. Chadaffi (PM, Home Base Surabaya) keeps primary Surabaya and gets Pasuruan default
+  const pmSby = { nik: '0021', nama: 'M. Chadaffi', jobCode: 'PM', branch: 'Surabaya' };
+  assert.deepEqual(plain(rhDefaultSecondaryOfficesForEmployee(pmSby, branches)), ['Pasuruan']);
+  const defRes = plain(rhResolveEmployeeSecondaryOffices({ employeeSecondaryOffices: {} }, pmSby, branches));
+  assert.equal(defRes.primaryBranch, 'Surabaya');
+  assert.deepEqual(defRes.secondaryBranches, ['Pasuruan']);
+  assert.equal(defRes.source, 'default');
+  assert.equal(defRes.isCustom, false);
+
+  // PM already based in Pasuruan does not duplicate Pasuruan as secondary
+  const pmPas = { nik: '0022', jobCode: 'PM', branch: 'Pasuruan' };
+  assert.deepEqual(plain(rhDefaultSecondaryOfficesForEmployee(pmPas, branches)), []);
+
+  // Custom override [] explicitly disables PM default without reverting
+  const disabledPm = plain(rhResolveEmployeeSecondaryOffices({ employeeSecondaryOffices: { '0021': [] } }, pmSby, branches));
+  assert.equal(disabledPm.primaryBranch, 'Surabaya');
+  assert.deepEqual(disabledPm.secondaryBranches, []);
+  assert.equal(disabledPm.source, 'custom');
+  assert.equal(disabledPm.isCustom, true);
+
+  // Non-PM defaults to none unless configured in Settings
+  const staff = { nik: '0030', jobCode: 'STAFF', branch: 'Surabaya' };
+  assert.deepEqual(plain(rhDefaultSecondaryOfficesForEmployee(staff, branches)), []);
+  const customStaff = plain(rhResolveEmployeeSecondaryOffices({ employeeSecondaryOffices: { '0030': ['Pasuruan'] } }, staff, branches));
+  assert.equal(customStaff.primaryBranch, 'Surabaya');
+  assert.deepEqual(customStaff.secondaryBranches, ['Pasuruan']);
+  assert.equal(customStaff.source, 'custom');
+});
+
+test('rhApplySecondaryOfficeMutation keeps primary home base immutable and persists toggles cleanly', () => {
+  const { rhApplySecondaryOfficeMutation } = loadPureHelpersFromHtml();
+  const plain = (v) => JSON.parse(JSON.stringify(v));
+
+  // Primary branch cannot be toggled off or added to secondary list
+  let map = rhApplySecondaryOfficeMutation({}, '0030', 'Surabaya', true, 'Surabaya', { defaultBranches: [] });
+  assert.deepEqual(plain(map), {});
+
+  // Non-PM checked for Pasuruan adds custom override
+  map = rhApplySecondaryOfficeMutation(map, '0030', 'Pasuruan', true, 'Surabaya', { defaultBranches: [] });
+  assert.deepEqual(plain(map), { '0030': ['Pasuruan'] });
+
+  // Unchecking returns non-PM to default (entry removed)
+  map = rhApplySecondaryOfficeMutation(map, '0030', 'Pasuruan', false, 'Surabaya', { defaultBranches: [] });
+  assert.deepEqual(plain(map), {});
+
+  // PM unchecking default Pasuruan persists explicit [] override
+  let pmMap = rhApplySecondaryOfficeMutation({}, '0021', 'Pasuruan', false, 'Surabaya', { defaultBranches: ['Pasuruan'] });
+  assert.deepEqual(plain(pmMap), { '0021': [] });
+
+  // Re-checking Pasuruan for PM matches default and clears override entry
+  pmMap = rhApplySecondaryOfficeMutation(pmMap, '0021', 'Pasuruan', true, 'Surabaya', { defaultBranches: ['Pasuruan'] });
+  assert.deepEqual(plain(pmMap), {});
+});
+
+test('rhEvaluateMultiOfficeCheck skips outside confirmation at secondary homebase and reports nearest office when outside all', () => {
+  const { rhEvaluateMultiOfficeCheck } = loadPureHelpersFromHtml();
+  const sby = { branch: 'Surabaya', latitude: -7.2966, longitude: 112.7114, radius: 150, maxAccuracy: 100, isPrimary: true, isSecondary: false };
+  const pas = { branch: 'Pasuruan', latitude: -7.622058, longitude: 112.709577, radius: 200, maxAccuracy: 100, isPrimary: false, isSecondary: true };
+
+  // Clock in at Pasuruan (secondary) when primary is Surabaya -> inOffice true, outsideByBackend false
+  const atPas = rhEvaluateMultiOfficeCheck({ latitude: -7.6220, longitude: 112.7096, accuracy: 20 }, true, [sby, pas]);
+  assert.equal(atPas.inOffice, true);
+  assert.equal(atPas.outsideByBackend, false);
+  assert.equal(atPas.matchedSecondary, true);
+  assert.equal(atPas.office.branch, 'Pasuruan');
+
+  // Outside both, 500m from Surabaya (~36km from Pasuruan) -> picks Surabaya distance, not Pasuruan
+  const nearSby = rhEvaluateMultiOfficeCheck({ latitude: -7.3011, longitude: 112.7114, accuracy: 15 }, true, [pas, sby]);
+  assert.equal(nearSby.inOffice, false);
+  assert.equal(nearSby.outsideByBackend, true);
+  assert.equal(nearSby.office.branch, 'Surabaya');
+  assert.ok(nearSby.distance < 1000, 'Nearest office distance should be Surabaya (< 1km)');
+});
+
+test('rhEnrichIncentiveExtraTransport preserves backend amounts and previews PM Pasuruan visits when uncomputed', () => {
+  const { rhEnrichIncentiveExtraTransport } = loadPureHelpersFromHtml();
+  const formula = { extra_transport_pm_pasuruan: 50000 };
+  const employees = [
+    { nik: '0021', nama: 'M. Chadaffi', jobCode: 'PM', branch: 'Surabaya' },
+    { nik: '0022', nama: 'PM Pasuruan', jobCode: 'PM', branch: 'Pasuruan' },
+    { nik: '0030', nama: 'Staff Sby', jobCode: 'STAFF', branch: 'Surabaya' }
+  ];
+  const rows = [
+    {
+      employee_id: '0021',
+      nama: 'M. Chadaffi',
+      job_code: 'PM',
+      total_amount: 100000,
+      extra_transport_amount: null,
+      details: [
+        { date: '2026-11-10', office_branch: 'Pasuruan', area: 'Kantor' },
+        { date: '2026-11-12', pasuruan_visit: true },
+        { date: '2026-11-13', office_branch: 'Surabaya' }
+      ]
+    },
+    {
+      employee_id: '0022',
+      nama: 'PM Pasuruan',
+      job_code: 'PM',
+      total_amount: 80000,
+      extra_transport_amount: null,
+      details: [{ date: '2026-11-10', office_branch: 'Pasuruan' }]
+    },
+    {
+      employee_id: '0030',
+      nama: 'Staff Sby',
+      job_code: 'STAFF',
+      total_amount: 50000,
+      extra_transport_amount: 25000,
+      details: [{ date: '2026-11-10', office_branch: 'Pasuruan' }]
+    }
+  ];
+
+  const enriched = rhEnrichIncentiveExtraTransport(rows, formula, employees);
+  assert.equal(enriched[0].extra_transport_amount, 100000);
+  assert.equal(enriched[0].extra_transport_preview, true);
+  assert.deepEqual(Array.from(enriched[0].extra_transport_dates), ['2026-11-10', '2026-11-12']);
+  assert.equal(enriched[0].total_amount, 200000);
+
+  // PM whose primary homebase IS Pasuruan does not trigger non-Pasuruan extra transport preview
+  assert.equal(enriched[1].extra_transport_amount, null);
+  assert.equal(enriched[1].total_amount, 80000);
+
+  // Existing backend value is never overwritten
+  assert.equal(enriched[2].extra_transport_amount, 25000);
+  assert.equal(enriched[2].extra_transport_source, 'backend');
+});
+
+test('Secondary homebase Settings UI and PM Pasuruan Extra Transport clause are wired in index.html', () => {
+  assert.ok(html.includes("title: 'Lokasi Karyawan (Home Base)'"), 'Settings Hub card for Lokasi Karyawan exists');
+  assert.ok(html.includes('data-rk-rules-tab="offices"'), 'Work Rules tab 3 exists');
+  assert.ok(html.includes('id="rkRuleOfficeSearch"'), 'Secondary office search input exists');
+  assert.ok(html.includes('id="rkRulesResetOfficesBtn"'), 'Reset Default Lokasi button exists');
+  assert.ok(html.includes('id="rkFormulaExtraTransportPmPasuruan"'), 'PM Pasuruan extra transport rate field exists');
+  assert.ok(html.includes('employeeSecondaryOffices'), 'Rules state persists employeeSecondaryOffices');
+  assert.ok(sw.includes('v85-hris-homebase') && html.includes('v14.9.8-hris-homebase'), 'Release markers synchronized');
+});
+
+

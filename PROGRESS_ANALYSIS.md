@@ -270,3 +270,59 @@ Dokumen ini mencatat seluruh hasil analisa teknis per segmen kode, akar masalah 
   - Daftar Karyawan (`#rkp-emp`): tombol hijau `Ekspor XLSX` tampil rapi di samping `+ Tambah Karyawan`, mengunduh `Daftar_Karyawan_Personal_File_2026-11-30.xlsx` dengan 51 kolom lengkap Personal File tanpa field rahasia/PIN.
   - Reimbursement (`#reimbursementApp`): saat `hr_get_my_reimbursement_balance` mengembalikan penolakan `HYBRID` pada akun `SUPERADMIN` non-HYBRID, halaman tetap memuat saldo Entertain/Transport dari batas aktif & riwayat pengajuan tanpa terhenti pada `"Saldo Reimbursement belum dapat dimuat."`.
   - Perbaikan UI pasca-inspeksi visual: melebarkan `#rkRuleEmpSearch` (`flex: 1 1 300px; max-width: 440px`) agar placeholder tidak terpotong, lalu diverifikasi ulang setelah restart server.
+
+---
+
+## Analisa & Rencana Lanjutan (`v14.9.8-hris-homebase`)
+
+### Segmen M — Konfigurasi Lokasi Karyawan (Home Base Utama & Home Base Kedua) + Audit Klausul Ekstra Transport PM ke Pasuruan
+
+1. **Konfigurasi Lokasi Kantor Karyawan (Home Base Utama Tetap + Checklist Home Base Kedua)**:
+   - **Hasil Reading (`index.html`)**:
+     - Saat ini (`refreshAttendanceContext()` baris 6786–6790 & `inOfficeCheck()` baris 7145–7180), hanya ada satu cabang utama `S.office` (dari `profile.branch`) ditambah pengecualian hardcoded `S.pmPasuruanOffice` khusus `job_code === 'PM'` untuk cabang `'Pasuruan'`.
+     - Karyawan lain yang bekerja di 2 lokasi kantor belum memiliki konfigurasi, dan lokasi kantor kedua untuk PM belum dapat diatur/diubah per karyawan lewat Settings.
+     - Selain itu:
+       1. `loadBootstrap()` (baris 6942) belum memuat kantor sekunder/PM Pasuruan sebelum `startAttendance()`.
+       2. `inOfficeCheck()` baris 7161 memilih `preferred` berdasarkan urutan array bukan jarak terdekat saat di luar kedua kantor (`candidates.unshift(S.pmPasuruanOffice)` dapat membuat jarak terukur ke Pasuruan 45 km padahal karyawan hanya 500 m dari Surabaya).
+       3. `syncAttMapOffice` / `initAttMap` hanya menggambar 1 lingkaran kantor (`S.office`), belum menampilkan lingkaran lokasi Home Base Kedua di peta presensi.
+   - **Desain Solusi**:
+     - Perluas `RH_WORK_RULES` (`hr_get_app_rules` / `hr_save_app_rules` + cache `rh_work_rules_v1`) dengan `employeeSecondaryOffices` (`{ [nik]: string[] }`).
+     - Tambahkan helper murni yang dapat diuji di `tests/pure-logic.test.mjs`:
+       - `rhDefaultSecondaryOfficesForEmployee(emp, availableBranches)` -> default `['Pasuruan']` khusus `PM` dengan `homeBase != 'Pasuruan'` (kecuali dinonaktifkan/diubah admin), dan `[]` untuk non-PM.
+       - `rhResolveEmployeeSecondaryOffices(rules, empOrNik, availableBranches)` -> menghasilkan `{ primaryBranch, secondaryBranches, isCustom, source, defaultBranches }` tanpa pernah mengubah/duplikasi `primaryBranch` (`employee.branch`).
+       - `rhApplySecondaryOfficeMutation(employeeSecondaryOffices, nik, branch, checked, primaryBranch, defaultOptions)` -> mutasi checklist bersih per karyawan (mendukung uncheck default PM dengan `[]` vs reset ke `{}`), memblokir mutasi pada cabang `primaryBranch`.
+       - `rhEvaluateMultiOfficeCheck(gpsPos, gpsFresh, candidateOffices, distanceFn)` -> evaluasi geofence terhadap `[homeOffice, ...secondaryOffices]` (mengembalikan `inOffice: true`, `outsideByBackend: false`, `matchedSecondary: true/false`, serta memilih kantor terdekat untuk tampilan jarak bila berada di luar semua kantor).
+     - Tambahkan UI Settings:
+       - Kartu baru **"Lokasi Karyawan (Home Base)"** di Settings Hub (`renderSettingsHubPage`) yang langsung membuka Tab ke-3 pada halaman `Aturan Pekerjaan & Area` (`3. Lokasi Home Base Kedua` / `workRulesUI.tab = 'offices'`).
+       - Matrix checklist karyawan mirip tab Pembatasan Area: kolom `NIK`, `Nama Karyawan` (`Default PM`/`Kustom`), `Jobcode`, `Departemen`, `Home Base Utama` (tetap, badge cabang), dan kolom checkbox per cabang aktif dari `getLokasiKantor` (`Pasuruan`, `Surabaya`, dll.; cabang `Home Base Utama` ditandai tercentang + terkunci `"Utama"`, cabang lain bebas dicentang/lepas sebagai `Home Base Kedua`), ditambah input cari `#rkRuleOfficeSearch`, badge `#rkRuleSecondaryCount`, tombol `Reset Default Lokasi` (`#rkRulesResetOfficesBtn`), dan tombol Simpan bersama `#rkRulesSaveBtn`.
+     - Integrasikan `S.secondaryOffices` di `loadBootstrap()`, `refreshAttendanceContext()`, `inOfficeCheck()`, `renderGpsUi()`, `initAttMap()`, dan `syncAttMapOffice()`.
+     - **Catatan Backend Supabase**: Saat karyawan menekan Clock In/Out di Home Base Kedua pada aplikasi, client mendeteksi `inOffice: true` sehingga dialog konfirmasi luar kantor (`openOutside`) **tidak muncul** dan presensi dikirim tanpa marker `[[RHAREA=...]]`. Untuk karyawan non-PM di kantor kedua, validasi jarak server-side pada RPC `submit_attendance_with_photo` juga perlu membaca `employeeSecondaryOffices` dari `hr_get_app_rules` apabila di sisi SQL Supabase saat ini baru memeriksa `employee.branch` + pengecualian PM Pasuruan.
+
+2. **Audit Klausul Ekstra Transport PM Jika Kunjungan ke Kantor Pasuruan (contoh M. Chadaffi — Home Base Surabaya)**:
+   - **Hasil Reading (`index.html`)**:
+     - Di `incentiveRecapTable` (baris 18376), `incentiveEmployeePrintPages` (baris 18637), dan `printIncentiveBkk` (baris 19011), kolom **`Subsidi Ekstra Transport`** membaca `extra_transport_amount` (`extra_transport_subsidy_amount`, `subsidi_ekstra_transport`) dan `extra_transport_dates` (yang di baris 19260 dicatat sebagai `"Pasuruan subsidy date"`).
+     - **Temuan Gap / Masalah**:
+       1. Pada `Formula Insentif` (`renderIncentiveFormulaPage()`, baris 18454), bagian `05 · Komponen yang masih placeholder` menampilkan `Ekstra transport` sebagai input mati `"Belum didefinisikan"` dan `INCENTIVE_DEFAULTS.extras.extra_transport` masih `null`, serta `formulaConfigFromForm()` / `applyIncentiveFormula()` belum menyimpan maupun memuat tarif ekstra transport PM ke Pasuruan.
+       2. Belum ada helper client untuk mengaudit / memperkaya tampilan tanggal & nominal Ekstra Transport PM ke Pasuruan pada `loadIncentiveEmployeeRecap()` apabila backend mengembalikan penanda kunjungan Pasuruan pada `details` atau belum mengisi `extra_transport_amount` secara otomatis ketika `Pasuruan` diset sebagai Home Base Kedua (tanpa mengubah/menimpa data nominal yang sudah final dari backend bila `extra_transport_amount` sudah terisi!).
+       3. Karena `employee.branch` (`Surabaya`) dipertahankan tetap sebagai `Home Base Utama` dan tidak tertimpa saat `Pasuruan` ditambahkan ke `Home Base Kedua`, aturan identifikasi kunjungan PM ke Pasuruan (`job_code = 'PM'` dengan `home base != 'Pasuruan'` yang clock in/out di kantor `Pasuruan` tanpa konfirmasi area) tetap terjaga utuh secara logika.
+   - **Desain Perbaikan Audit PM Ekstra Transport Pasuruan**:
+     - Perbarui `Formula Insentif` (`renderIncentiveFormulaPage()`, `applyIncentiveFormula()`, `formulaConfigFromForm()`): pisahkan komponen **Ekstra Transport PM (Kunjungan ke Kantor Pasuruan)** dari placeholder menjadi pengaturan aktif (`rkFormulaExtraTransportPmPasuruan`, default `null`/opsional per kunjungan atau nominal tarif yang disimpan di `cfg.extras.extra_transport` / `cfg.extra_transport_pm_pasuruan`) lengkap dengan penjelasan klausul (berlaku untuk `job_code = PM` dengan Home Base Utama bukan `Pasuruan` yang absen di lokasi Kantor `Pasuruan`, tetap berhak meski `Pasuruan` di-set sebagai Home Base Kedua tanpa konfirmasi area).
+     - Tambahkan pure helper `rhEnrichIncentiveExtraTransport(rows, formula, employees)` agar bila `hr_get_incentive_employee_recap` sudah mengembalikan `extra_transport_amount`, nilai backend dipertahankan utuh; sedangkan bila backend belum menghitung nominalnya (`extra_transport_amount == null`) namun `formula` menetapkan tarif `extra_transport_pm_pasuruan > 0` dan `details` memuat kunjungan kantor Pasuruan (atau `extra_transport_dates` tidak kosong), preview rekap/slip dapat menghitung estimasi + menandai audit catatan secara konsisten (tetap disertai catatan transparan jika backend RPC `hr_get_incentive_employee_recap` perlu membaca nilai tarif tersebut agar final di database).
+
+
+### Ringkasan Implementasi & Hasil Verifikasi (`v14.9.8-hris-homebase`)
+1. **Perubahan Kode**:
+   - **`/index.html`** & **`/sw.js`**: Rilis `v14.9.8-hris-homebase` (`RH_SW_RELEASE = 'v85-hris-homebase'`, `RH_SHELL_CACHE = 'rehholz-app-shell-v85'`).
+   - **Settings → Lokasi Karyawan (Home Base Kedua)**:
+     - Menambahkan `employeeSecondaryOffices` di `RH_WORK_RULES` (`hr_get_app_rules` / `hr_save_app_rules` + cache lokal), helper murni (`rhBranchKeyPure`, `rhDefaultSecondaryOfficesForEmployee`, `rhResolveEmployeeSecondaryOffices`, `rhApplySecondaryOfficeMutation`, `rhEvaluateMultiOfficeCheck`), kartu **Lokasi Karyawan (Home Base)** di Settings Hub, dan Tab **`3. Lokasi Home Base Kedua`** di halaman Aturan Pekerjaan, Area & Lokasi Kantor (kolom `Home Base Utama` tetap terkunci `"Utama"` sesuai profil karyawan, kolom checkbox per cabang aktif bebas diubah, filter cari `#rkRuleOfficeSearch`, badge `#rkRuleSecondaryCount`, tombol `Reset Default Lokasi`, dan `Simpan`).
+     - Mengintegrasikan `S.secondaryOffices` pada `loadBootstrap()`, `refreshAttendanceContext()`, `rhSaveWorkRules()`, `inOfficeCheck()`, `renderGpsUi()`, `initAttMap()`, `drawSecondaryAttMapOffices()`, dan `syncAttMapOffice()` sehingga absensi di Home Base Kedua lolos geofence (`inOffice: true`) tanpa popup konfirmasi area luar (`#ovOutside`).
+   - **Klausul Ekstra Transport PM ke Kantor Pasuruan**:
+     - Menambahkan Seksi **`05 · Klausul Ekstra Transport PM (Kunjungan ke Kantor Pasuruan)`** (`#rkFormulaExtraTransportPmPasuruan`) di Formula Insentif dan pure helper `rhEnrichIncentiveExtraTransport()` + penanda audit `"Kunjungan Kantor Pasuruan · Ekstra Transport"` di detail Rekap Insentif (`loadIncentiveEmployeeRecap` & `incentiveEmployeeDetailTable`).
+   - **`/tests/pure-logic.test.mjs`**: Menambahkan 5 unit test baru (total 23 test).
+2. **Hasil Verifikasi Akhir**:
+   - **Unit Test (`node --test tests/pure-logic.test.mjs`)**: **23/23 PASS**.
+   - **Playwright Headless Chromium (`1440x900`)**:
+     - Settings Hub menampilkan kartu **Lokasi Karyawan (Home Base)** tanpa tumpang tindih; Tab **3. Lokasi Home Base Kedua** menampilkan Home Base Utama terkunci (`Utama`), `M. Chadaffi` (`PM`, Surabaya) tercentang default `Pasuruan` (`Default PM`), checklist `Budi Santoso` -> `Pasuruan` memperbarui jumlah multi-lokasi dan mengirim `employeeSecondaryOffices['0030'] = ['Pasuruan']` ke `hr_save_app_rules`, filter pencarian dan `Reset Default Lokasi` bekerja, serta `0` console/page errors.
+     - Evaluasi multi-lokasi (`rhEvaluateMultiOfficeCheck`) di koordinat Kantor Pasuruan menghasilkan `{ inOffice: true, outsideByBackend: false, matchedSecondary: true, office: 'Pasuruan' }` dan di luar kedua kantor memilih kantor terdekat (`Surabaya`).
+     - Tab **Formula Insentif** menampilkan Seksi `05 · Klausul Ekstra Transport PM (Kunjungan ke Kantor Pasuruan)` dengan input `#rkFormulaExtraTransportPmPasuruan` terisi (`50000`), dan **Rekap Insentif** menampilkan `Subsidi Ekstra Transport` `Rp 50.000`, `Total` `Rp 830.000`, catatan pratinjau lokal, serta label `"Kunjungan Kantor Pasuruan · Ekstra Transport"` pada `Catatan audit`.
+   - **Catatan Integrasi Backend (Supabase)**: Validasi lokasi kantor kedua non-PM pada RPC `submit_attendance_with_photo` dan perhitungan final database pada RPC `hr_get_incentive_employee_recap` perlu membaca `app_rules.employeeSecondaryOffices` serta tarif `extra_transport_pm_pasuruan` dari konfigurasi formula di sisi Postgres/SQL agar tersinkronisasi penuh di server.

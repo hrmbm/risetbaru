@@ -6,9 +6,9 @@
  */
 'use strict';
 
-const RH_SW_RELEASE = 'v84-hris-area';
-const RH_EXPECTED_HTML_RELEASE = 'v14.9.7-hris-area';
-const RH_SHELL_CACHE = 'rehholz-app-shell-v84';
+const RH_SW_RELEASE = 'v85-hris-homebase';
+const RH_EXPECTED_HTML_RELEASE = 'v14.9.8-hris-homebase';
+const RH_SHELL_CACHE = 'rehholz-app-shell-v85';
 const RH_ASSET_CACHE = 'reholz-app-assets-v3';
 const RH_CDN_CACHE = 'reholz-cdn-libs-v1';
 const RH_ASSET_URLS = [

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id"><head>
-<meta name="reholz-release" content="v14.9.7-hris-area">
+<meta name="reholz-release" content="v14.9.8-hris-homebase">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <link rel="preconnect" href="https://unpkg.com" crossorigin="">
@@ -16,7 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/pwa-192x192.png">
-<meta name="app-release" content="v14.9.7-hris-area">
+<meta name="app-release" content="v14.9.8-hris-homebase">
 <title>ReHolz HRIS</title>
 <meta name="description" content="Portal sistem terintegrasi untuk mengelola data karyawan ReHolz.">
 <meta property="og:title" content="ReHolz HRIS">
@@ -3778,8 +3778,8 @@ window.__APP_PREPARING_ASSETS = true;
 var SUPABASE_URL = 'https://qfnlnaaamgbdfpapalvc.supabase.co';
 var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFmbmxuYWFhbWdiZGZwYXBhbHZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NTA4NjQsImV4cCI6MjExMTEyNjg2NH0.Lv1G6JWnllMwKNoSeBXP9wToU_fkdt4Q-WKnOet0_Mc';
 var APP_VERSION = '6.9-REHOLZ-REIMBURSEMENT-REALIZATION-APPROVAL-SDR'; // Kept in sync with existing app-version RPC to avoid forced reload loops.
-var RH_HTML_RELEASE = 'v14.9.7-hris-area';
-var RH_DISPLAY_VERSION = 'v14.9.7';
+var RH_HTML_RELEASE = 'v14.9.8-hris-homebase';
+var RH_DISPLAY_VERSION = 'v14.9.8';
 var RH_RELEASE_STORAGE_KEY = 'reh_html_release_seen';
 var RH_RELEASE_UPGRADE_ACTIVE = false;
 var MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/model/';
@@ -4004,6 +4004,7 @@ function rhDefaultWorkRules() {
     updatedBy: '',
     areas: areas,
     employeeAreaRules: {},
+    employeeSecondaryOffices: {},
     attendancePolicy: {
       requireOutsideNote: true,
       standbyNoteOptional: true,
@@ -4044,6 +4045,23 @@ function rhNormalizeWorkRules(raw) {
         return RH_STANDARD_AREAS.some(function (a) { return a.value === v; });
       }) : [];
       base.employeeAreaRules[k] = mode === 'RESTRICTED' ? { mode: 'RESTRICTED', allowedAreas: list } : { mode: 'ALL', allowedAreas: [] };
+    });
+  }
+  if (raw.employeeSecondaryOffices && typeof raw.employeeSecondaryOffices === 'object') {
+    Object.keys(raw.employeeSecondaryOffices).forEach(function (nik) {
+      var k = String(nik).trim();
+      var val = raw.employeeSecondaryOffices[nik];
+      if (!k || !Array.isArray(val)) return;
+      var seen = Object.create(null);
+      var cleanList = [];
+      val.forEach(function (b) {
+        var name = String(b == null ? '' : b).trim();
+        var bk = typeof rhBranchKeyPure === 'function' ? rhBranchKeyPure(name) : name.toLowerCase();
+        if (!name || !bk || seen[bk]) return;
+        seen[bk] = true;
+        cleanList.push(name);
+      });
+      base.employeeSecondaryOffices[k] = cleanList;
     });
   }
   if (raw.attendancePolicy && typeof raw.attendancePolicy === 'object') {
@@ -4131,6 +4149,13 @@ function rhGetAllowedAreasForUser(nik, context) {
   });
 }
 
+function rhGetSecondaryOfficesForUser(nik, availableBranches) {
+  var rules = RH_WORK_RULES || rhDefaultWorkRules();
+  var id = String(nik || (typeof S !== 'undefined' && S && S.user && S.user.nik) || '').trim();
+  var empObj = rhFindEmployeeForAreaRule(id) || { nik: id };
+  return rhResolveEmployeeSecondaryOffices(rules, empObj, availableBranches);
+}
+
 function rhPopulateAreaSelect(sel, nik, context, placeholderText) {
   if (!sel) return [];
   var prev = sel.value;
@@ -4198,8 +4223,18 @@ async function rhSaveWorkRules(nextRules) {
   try {
     if ($('ctSickArea')) rhPopulateAreaSelect($('ctSickArea'), S && S.user && S.user.nik, 'SICK', 'Pilih area');
     if (document.getElementById('rkTorSickArea')) rhPopulateAreaSelect(document.getElementById('rkTorSickArea'), S && S.user && S.user.nik, 'SICK', 'Pilih area');
+    if (typeof S !== 'undefined' && S && S.user && S.user.employee && typeof resolveSecondaryOfficesForUser === 'function') {
+      resolveSecondaryOfficesForUser(S.user.employee, S.office, false).then(function (secRes) {
+        if (!secRes) return;
+        S.secondaryOffices = secRes.secondaryOffices;
+        S.pmPasuruanOffice = secRes.pmPasuruanOffice;
+        if (typeof ATT_MAP !== 'undefined' && ATT_MAP && ATT_MAP.map && S.office && typeof syncAttMapOffice === 'function') {
+          syncAttMapOffice(S.office, S.secondaryOffices);
+        }
+      }).catch(function () {});
+    }
   } catch (e) {}
-  try { rhLogActivity('UPDATE', 'SETTINGS', 'Aturan Pekerjaan & Area', 'Pembatasan area / kebijakan diperbarui' + (remoteSynced ? ' (server)' : ' (lokal)'), 'OK'); } catch (e) {}
+  try { rhLogActivity('UPDATE', 'SETTINGS', 'Aturan Pekerjaan & Lokasi', 'Pembatasan area / lokasi homebase / kebijakan diperbarui' + (remoteSynced ? ' (server)' : ' (lokal)'), 'OK'); } catch (e) {}
   return { ok: true, rules: normalized, remoteSynced: remoteSynced, remoteMessage: remoteMessage };
 }
 
@@ -4636,6 +4671,234 @@ function rhBuildPersonalFileExportRows(employees, extraByNik, directoryByNik) {
   return rows;
 }
 
+function rhBranchKeyPure(value) {
+  return String(value == null ? '' : value).trim().normalize('NFKC').replace(/\s+/g, ' ').toLowerCase();
+}
+
+function rhDefaultSecondaryOfficesForEmployee(emp, availableBranches) {
+  emp = emp || {};
+  var jobCode = String(emp.jobCode || emp.job_code || emp.kode_jabatan || emp.kodeJabatan || '').trim().toUpperCase();
+  var primary = String(emp.branch || emp.cabang || '').trim();
+  if (jobCode === 'PM' && rhBranchKeyPure(primary) !== 'pasuruan') {
+    var matched = 'Pasuruan';
+    if (Array.isArray(availableBranches) && availableBranches.length) {
+      for (var i = 0; i < availableBranches.length; i++) {
+        if (rhBranchKeyPure(availableBranches[i]) === 'pasuruan') {
+          matched = String(availableBranches[i]).trim();
+          break;
+        }
+      }
+    }
+    return [matched];
+  }
+  return [];
+}
+
+function rhResolveEmployeeSecondaryOffices(rules, empOrNik, availableBranches) {
+  var emp = (empOrNik && typeof empOrNik === 'object') ? empOrNik : { nik: String(empOrNik || '') };
+  var nik = String(emp.nik || emp.employee_id || emp.employeeId || '').trim();
+  var primaryBranch = String(emp.branch || emp.cabang || '').trim();
+  var primaryKey = rhBranchKeyPure(primaryBranch);
+  var canonByKey = Object.create(null);
+  if (Array.isArray(availableBranches)) {
+    availableBranches.forEach(function (b) {
+      var name = String(b == null ? '' : b).trim();
+      var bk = rhBranchKeyPure(name);
+      if (name && bk && !canonByKey[bk]) canonByKey[bk] = name;
+    });
+  }
+  var defaultBranches = rhDefaultSecondaryOfficesForEmployee(emp, availableBranches).filter(function (b) {
+    return rhBranchKeyPure(b) !== primaryKey;
+  });
+  var map = (rules && rules.employeeSecondaryOffices && typeof rules.employeeSecondaryOffices === 'object')
+    ? rules.employeeSecondaryOffices : {};
+  var hasExplicit = !!(nik && Object.prototype.hasOwnProperty.call(map, nik) && Array.isArray(map[nik]));
+  if (hasExplicit) {
+    var seen = Object.create(null);
+    var resolved = [];
+    map[nik].forEach(function (rawName) {
+      var name = String(rawName == null ? '' : rawName).trim();
+      var bk = rhBranchKeyPure(name);
+      if (!name || !bk || bk === primaryKey || seen[bk]) return;
+      seen[bk] = true;
+      resolved.push(canonByKey[bk] || name);
+    });
+    return {
+      primaryBranch: primaryBranch,
+      secondaryBranches: resolved,
+      isCustom: true,
+      source: 'custom',
+      defaultBranches: defaultBranches
+    };
+  }
+  return {
+    primaryBranch: primaryBranch,
+    secondaryBranches: defaultBranches.slice(),
+    isCustom: false,
+    source: defaultBranches.length ? 'default' : 'none',
+    defaultBranches: defaultBranches
+  };
+}
+
+function rhApplySecondaryOfficeMutation(employeeSecondaryOffices, nik, branch, checked, primaryBranch, defaultOptions) {
+  var next = Object.assign({}, employeeSecondaryOffices && typeof employeeSecondaryOffices === 'object' ? employeeSecondaryOffices : {});
+  var key = String(nik || '').trim();
+  var targetBranch = String(branch || '').trim();
+  var targetKey = rhBranchKeyPure(targetBranch);
+  var primaryKey = rhBranchKeyPure(primaryBranch);
+  if (!key || !targetKey || (primaryKey && targetKey === primaryKey)) return next;
+  var defaultBranches = (defaultOptions && Array.isArray(defaultOptions.defaultBranches))
+    ? defaultOptions.defaultBranches.slice() : [];
+  var canonMap = Object.create(null);
+  canonMap[targetKey] = targetBranch;
+  defaultBranches.forEach(function (b) {
+    var bk = rhBranchKeyPure(b);
+    if (bk && !canonMap[bk]) canonMap[bk] = String(b).trim();
+  });
+  var curRaw = (Object.prototype.hasOwnProperty.call(next, key) && Array.isArray(next[key]))
+    ? next[key].slice()
+    : defaultBranches.slice();
+  var seen = Object.create(null);
+  var cur = [];
+  curRaw.forEach(function (b) {
+    var name = String(b == null ? '' : b).trim();
+    var bk = rhBranchKeyPure(name);
+    if (!name || !bk || (primaryKey && bk === primaryKey) || seen[bk]) return;
+    seen[bk] = true;
+    cur.push(canonMap[bk] || name);
+  });
+  if (checked) {
+    if (!seen[targetKey]) cur.push(targetBranch);
+  } else {
+    cur = cur.filter(function (b) { return rhBranchKeyPure(b) !== targetKey; });
+  }
+  var normSet = function (arr) {
+    return Array.from(new Set(arr.map(rhBranchKeyPure).filter(function (k) { return k && k !== primaryKey; }))).sort();
+  };
+  var curKeys = normSet(cur);
+  var defKeys = normSet(defaultBranches);
+  var sameAsDefault = curKeys.length === defKeys.length && curKeys.every(function (k, idx) { return k === defKeys[idx]; });
+  if (sameAsDefault) {
+    delete next[key];
+  } else {
+    next[key] = cur;
+  }
+  return next;
+}
+
+function rhEvaluateMultiOfficeCheck(gpsPos, gpsFresh, candidateOffices, distanceFn) {
+  var list = Array.isArray(candidateOffices) ? candidateOffices.filter(Boolean) : [];
+  var home = list[0] || null;
+  if (!gpsPos || !home) return { inOffice: false, reason: !gpsPos ? 'no-gps' : 'no-office', office: home || null };
+  if (!gpsFresh) return { inOffice: false, reason: 'stale-gps', office: home };
+  var calcDist = typeof distanceFn === 'function' ? distanceFn : function (a, b, c, d) {
+    var R = 6371000, r = Math.PI / 180, dLa = (c - a) * r, dLo = (d - b) * r;
+    var x = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(a * r) * Math.cos(c * r) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
+    return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+  };
+  var accuracy = Number(gpsPos.accuracy);
+  var preferred = null;
+  var inside = null;
+  list.forEach(function (o, idx) {
+    var lat = Number(o.latitude), lon = Number(o.longitude);
+    var radius = Number(o.radius), maxAccuracy = Number(o.maxAccuracy != null ? o.maxAccuracy : 100);
+    if (!isFinite(lat) || !isFinite(lon) || !isFinite(radius) || radius < 0 || !isFinite(maxAccuracy) || maxAccuracy < 0) return;
+    var d = calcDist(Number(gpsPos.latitude), Number(gpsPos.longitude), lat, lon);
+    if (!isFinite(d)) return;
+    var accuracyOk = isFinite(accuracy) && accuracy >= 0 && accuracy <= maxAccuracy;
+    var candidate = { office: o, distance: d, radius: radius, maxAccuracy: maxAccuracy, accuracyOk: accuracyOk, isPrimary: o.isPrimary !== undefined ? !!o.isPrimary : (idx === 0) };
+    if (!preferred || (candidate.accuracyOk && !preferred.accuracyOk) || (candidate.accuracyOk === preferred.accuracyOk && candidate.distance < preferred.distance)) {
+      preferred = candidate;
+    }
+    if (accuracyOk && d <= radius) {
+      if (!inside || (candidate.isPrimary && !inside.isPrimary) || (candidate.isPrimary === inside.isPrimary && candidate.distance < inside.distance)) {
+        inside = candidate;
+      }
+    }
+  });
+  var chosen = inside || preferred;
+  if (!chosen) return { inOffice: false, reason: 'invalid-office', office: home };
+  var outsideByBackend = chosen.distance > chosen.radius;
+  var clearlyOutside = chosen.accuracyOk && outsideByBackend && (chosen.distance - accuracy) > chosen.radius;
+  return {
+    inOffice: !!inside,
+    matchedSecondary: !!(inside && !inside.isPrimary),
+    outsideByBackend: outsideByBackend,
+    clearlyOutside: clearlyOutside,
+    uncertainOutside: chosen.accuracyOk && outsideByBackend && !clearlyOutside,
+    distance: chosen.distance,
+    accuracy: accuracy,
+    maxAccuracy: chosen.maxAccuracy,
+    office: chosen.office,
+    accuracyOk: chosen.accuracyOk,
+    accurate: chosen.accuracyOk
+  };
+}
+
+function rhEnrichIncentiveExtraTransport(rows, formula, employees) {
+  var list = Array.isArray(rows) ? rows : [];
+  var cfg = (formula && formula.config && typeof formula.config === 'object') ? formula.config : (formula || {});
+  var rateRaw = cfg.extra_transport_pm_pasuruan != null
+    ? cfg.extra_transport_pm_pasuruan
+    : (cfg.extras && cfg.extras.extra_transport);
+  var pmPasuruanRate = (rateRaw === null || rateRaw === undefined || rateRaw === '') ? null : Number(rateRaw);
+  var empByNik = Object.create(null);
+  (Array.isArray(employees) ? employees : []).forEach(function (e) {
+    if (!e || typeof e !== 'object') return;
+    var id = String(e.nik || e.employee_id || e.employeeId || '').trim();
+    if (id) empByNik[id] = e;
+  });
+  return list.map(function (rawRow) {
+    var row = Object.assign({}, rawRow || {});
+    var nik = String(row.employee_id || row.nik || '').trim();
+    var emp = empByNik[nik] || {};
+    var jobCode = String(row.job_code || row.jobCode || emp.job_code || emp.jobCode || '').trim().toUpperCase();
+    var homeBranch = String(row.home_branch || row.homeBranch || row.branch || row.cabang || emp.branch || emp.cabang || '').trim();
+    var details = Array.isArray(row.details) ? row.details : [];
+    var existingDates = Array.isArray(row.extra_transport_dates)
+      ? row.extra_transport_dates.map(function (d) { return String(d || '').slice(0, 10); }).filter(Boolean)
+      : [];
+    var detectedDates = [];
+    details.forEach(function (d) {
+      if (!d || typeof d !== 'object') return;
+      var locText = [d.office_branch, d.officeBranch, d.branch, d.location_name, d.lokasi, d.office].filter(Boolean).join(' ');
+      var areaText = String(d.area || '');
+      var isPasuruanVisit = d.extra_transport_eligible === true || d.pasuruan_visit === true ||
+        /\bpasuruan\b/i.test(locText) ||
+        (/\bpasuruan\b/i.test(areaText) && !/^area\s*[1-4]/i.test(areaText));
+      if (isPasuruanVisit && d.date) detectedDates.push(String(d.date).slice(0, 10));
+    });
+    var mergedDates = Array.from(new Set(existingDates.concat(detectedDates))).filter(Boolean).sort();
+    if (mergedDates.length && !row.extra_transport_dates) {
+      row.extra_transport_dates = mergedDates;
+    }
+    var existingVal = null;
+    ['extra_transport_amount', 'extra_transport_subsidy_amount', 'subsidi_ekstra_transport'].some(function (k) {
+      if (row[k] !== undefined && row[k] !== null && row[k] !== '') {
+        var n = Number(row[k]);
+        if (Number.isFinite(n)) { existingVal = n; return true; }
+      }
+      return false;
+    });
+    if (existingVal !== null) {
+      row.extra_transport_source = 'backend';
+      return row;
+    }
+    if (jobCode === 'PM' && rhBranchKeyPure(homeBranch) !== 'pasuruan' && pmPasuruanRate !== null && Number.isFinite(pmPasuruanRate) && pmPasuruanRate > 0 && mergedDates.length > 0) {
+      var added = Math.round(pmPasuruanRate * mergedDates.length);
+      row.extra_transport_amount = added;
+      row.extra_transport_dates = mergedDates;
+      row.extra_transport_preview = true;
+      row.extra_transport_source = 'client_pm_pasuruan_preview';
+      if (row.total_amount !== undefined && row.total_amount !== null && row.total_amount !== '' && Number.isFinite(Number(row.total_amount))) {
+        row._backend_total_amount = Number(row.total_amount);
+        row.total_amount = Number(row.total_amount) + added;
+      }
+    }
+    return row;
+  });
+}
+
 function rhApplyWorkRuleRowMutation(employeeAreaRules, nik, areaValue, checked, isAllToggle, standardAreaValues, defaultOptions) {
   var next = Object.assign({}, employeeAreaRules && typeof employeeAreaRules === 'object' ? employeeAreaRules : {});
   var key = String(nik || '').trim();
@@ -4701,6 +4964,12 @@ window.rhResolveEmployeeAreaRule = rhResolveEmployeeAreaRule;
 window.rhPayrollPeriodForDate = rhPayrollPeriodForDate;
 window.rhBuildFallbackReimbursementBalance = rhBuildFallbackReimbursementBalance;
 window.rhBuildPersonalFileExportRows = rhBuildPersonalFileExportRows;
+window.rhBranchKeyPure = rhBranchKeyPure;
+window.rhDefaultSecondaryOfficesForEmployee = rhDefaultSecondaryOfficesForEmployee;
+window.rhResolveEmployeeSecondaryOffices = rhResolveEmployeeSecondaryOffices;
+window.rhApplySecondaryOfficeMutation = rhApplySecondaryOfficeMutation;
+window.rhEvaluateMultiOfficeCheck = rhEvaluateMultiOfficeCheck;
+window.rhEnrichIncentiveExtraTransport = rhEnrichIncentiveExtraTransport;
 window.rhApplyWorkRuleRowMutation = rhApplyWorkRuleRowMutation;
 
 window.rhWorkRules = {
@@ -4713,6 +4982,10 @@ window.rhWorkRules = {
   defaultRuleForEmployee: rhDefaultAreaRuleForEmployee,
   resolveEmployeeAreaRule: rhResolveEmployeeAreaRule,
   getAllowedAreasForUser: rhGetAllowedAreasForUser,
+  defaultSecondaryOfficesForEmployee: rhDefaultSecondaryOfficesForEmployee,
+  resolveEmployeeSecondaryOffices: rhResolveEmployeeSecondaryOffices,
+  getSecondaryOfficesForUser: rhGetSecondaryOfficesForUser,
+  applySecondaryOfficeMutation: rhApplySecondaryOfficeMutation,
   populateAreaSelect: rhPopulateAreaSelect,
   applyRowMutation: rhApplyWorkRuleRowMutation
 };
@@ -4958,7 +5231,7 @@ async function rpcUncached(fn, params, timeoutMs) {
 }
 
 var S = {
-  user: null, office: null, status: null, sisaCT: null,
+  user: null, office: null, secondaryOffices: [], pmPasuruanOffice: null, status: null, sisaCT: null,
   face: { registered: false, canRegister: false },
   pendingTotal: 0, unreadNotificationTotal: 0, approver: false, myDescriptor: null, myDescriptorVer: null, freshLogin: false, booting: false
 };
@@ -5099,7 +5372,7 @@ function applyUiConfig() {
 }
 
 function resetRuntimeState() {
-  S.office = null; S.status = null; S.sisaCT = null;
+  S.office = null; S.secondaryOffices = []; S.pmPasuruanOffice = null; S.status = null; S.sisaCT = null;
   S.face = { registered: false, canRegister: false };
   S.pendingTotal = 0; S.approver = false; S.myDescriptor = null; S.myDescriptorVer = null;
   GPS.pos = null; GPS.at = 0; GPS.refreshFailed = false;
@@ -5224,7 +5497,7 @@ function setPrepProgress(p, t) {
 
 function registerAppServiceWorker() {
   if (!('serviceWorker' in navigator)) return Promise.resolve(false);
-  return navigator.serviceWorker.register('./sw.js?v=84', { scope: './', updateViaCache: 'none' }).then(function(registration) {
+  return navigator.serviceWorker.register('./sw.js?v=85', { scope: './', updateViaCache: 'none' }).then(function(registration) {
     // Ask the browser to revalidate sw.js instead of trusting an old HTTP-cache copy.
     try { if (registration && typeof registration.update === 'function') registration.update().catch(function() {}); } catch (e) {}
     // The new worker self-activates; this message also helps older compatible workers.
@@ -6767,6 +7040,52 @@ async function resolveOfficeForBranch(profile, bootstrapOffice, forceListRefresh
   return selected || null;
 }
 
+async function resolveSecondaryOfficesForUser(profile, primaryOffice, forceListRefresh) {
+  var primaryBranch = String((primaryOffice && primaryOffice.branch) || (profile && (profile.branch || profile.cabang)) || '').trim();
+  var primaryKey = branchKey(primaryBranch);
+  var resList = [];
+  var pmPasuruan = null;
+  var availableBranches = [];
+  var officeList = [];
+  try {
+    var response = forceListRefresh
+      ? await api('getLokasiKantor', [], 20000)
+      : await api('getLokasiKantor', [], 20000);
+    var rawList = response && (response.list || response.data && response.data.list);
+    if (Array.isArray(rawList)) {
+      officeList = rawList;
+      rawList.forEach(function (row) {
+        if (row && row.branch && String(row.status || 'AKTIF').toUpperCase() === 'AKTIF') {
+          availableBranches.push(String(row.branch).trim());
+        }
+      });
+    }
+  } catch (e) {
+    console.warn('[ReHolz] Could not load secondary office list:', e && e.message || e);
+  }
+  var rules = RH_WORK_RULES || rhDefaultWorkRules();
+  var resolved = rhResolveEmployeeSecondaryOffices(rules, profile || {}, availableBranches);
+  var targetBranches = (resolved && Array.isArray(resolved.secondaryBranches)) ? resolved.secondaryBranches : [];
+  if (targetBranches.length && officeList.length) {
+    var seen = Object.create(null);
+    targetBranches.forEach(function (branchName) {
+      var bk = branchKey(branchName);
+      if (!bk || bk === primaryKey || seen[bk]) return;
+      for (var i = 0; i < officeList.length; i++) {
+        var rec = officeRecordForBranch(officeList[i], branchName);
+        if (rec) {
+          seen[bk] = true;
+          var tagged = Object.assign({}, rec, { isPrimary: false, isSecondary: true });
+          resList.push(tagged);
+          if (bk === 'pasuruan') pmPasuruan = tagged;
+          break;
+        }
+      }
+    });
+  }
+  return { secondaryOffices: resList, pmPasuruanOffice: pmPasuruan, resolved: resolved };
+}
+
 async function refreshAttendanceContext(forceOfficeList) {
   if (!S.user || !S.user.nik) throw new Error('Sesi pengguna tidak tersedia. Silakan login ulang.');
   var requestedNik = String(S.user.nik);
@@ -6783,21 +7102,21 @@ async function refreshAttendanceContext(forceOfficeList) {
   var currentRole = String(S.user.role || '').toUpperCase();
   S.approver = currentRole === 'ADMIN' || currentRole === 'SUPERADMIN' || (currentRole === 'KARYAWAN' && bootstrap.hasSubordinates === true);
   S.pendingTotal = currentRole === 'ADMIN' ? 0 : (bootstrap.pendingTotal || 0);
+  await rhLoadWorkRules(false).catch(function () {});
   S.office = await resolveOfficeForBranch(bootstrap.profile, bootstrap.office, !!forceOfficeList);
-  var jobCode = String(bootstrap.profile.job_code || bootstrap.profile.jobCode || '').trim().toUpperCase();
-  S.pmPasuruanOffice = jobCode === 'PM'
-    ? await resolveOfficeForBranch({ branch: 'Pasuruan' }, null, !!forceOfficeList)
-    : null;
+  var secRes = await resolveSecondaryOfficesForUser(bootstrap.profile, S.office, !!forceOfficeList);
+  S.secondaryOffices = secRes.secondaryOffices;
+  S.pmPasuruanOffice = secRes.pmPasuruanOffice;
   saveSession();
   applyRoleMenus();
   renderHome();
   syncReimbursementMenuVisibility();
   updateBadges();
   if (ATT_MAP && ATT_MAP.map && S.office) {
-    syncAttMapOffice(S.office);
+    syncAttMapOffice(S.office, S.secondaryOffices);
     if (!GPS.pos || GPS.cached) ATT_MAP.map.setView([S.office.latitude, S.office.longitude], MAP_CONFIG.zoom.attendanceFallback);
   }
-  return { profile: bootstrap.profile, office: S.office, status: S.status };
+  return { profile: bootstrap.profile, office: S.office, secondaryOffices: S.secondaryOffices, status: S.status };
 }
 
 function refreshAppData() {
@@ -6939,10 +7258,14 @@ function loadBootstrap(options) {
     S.user.employee = b.profile;
     S.user.role = b.profile.role || S.user.role;
     DATA.faceVer[S.user.nik] = b.profile.facePhotoVer || 0;
+    await rhLoadWorkRules(false).catch(function() {});
     S.office = await resolveOfficeForBranch(b.profile, b.office, false);
+    var bootSec = await resolveSecondaryOfficesForUser(b.profile, S.office, false);
+    S.secondaryOffices = bootSec.secondaryOffices;
+    S.pmPasuruanOffice = bootSec.pmPasuruanOffice;
     // If the backend returned null or a different branch, the previous branch cache is never reused.
     if (ATT_MAP && ATT_MAP.map && S.office && validLL(Number(S.office.latitude), Number(S.office.longitude))) {
-      syncAttMapOffice(S.office);
+      syncAttMapOffice(S.office, S.secondaryOffices);
       if (!GPS.pos || GPS.cached) ATT_MAP.map.setView([Number(S.office.latitude), Number(S.office.longitude)], MAP_CONFIG.zoom.attendanceFallback);
       else fitAttMap(GPS.pos, inOfficeCheck());
     }
@@ -6963,8 +7286,6 @@ function loadBootstrap(options) {
     updateBadges();
     loadTeam();
     loadMyRequests();
-    // Muat aturan kerja & pembatasan area terbaru secara non-blocking.
-    rhLoadWorkRules(false).catch(function() {});
     // Warm role-authorized employee summaries and photo bytes in the background; never block dashboard entry.
     prewarmSemiStaticData({ force: !!options.forcePrewarm }).catch(function(e) { console.warn('[ReHolz] Prewarm deferred:', e && e.message || e); });
     prewarmTimeoffReferenceData();
@@ -7145,38 +7466,20 @@ function jarakMeter(a, b, c, d) {
 function inOfficeCheck() {
   var p = GPS.pos, home = S.office;
   if (!p || !home) return { inOffice: false, reason: !p ? 'no-gps' : 'no-office', office: home || null };
-  if (!gpsFixIsFresh()) return { inOffice: false, reason: 'stale-gps', office: home };
-  var candidates = [home];
-  var jobCode = String(S.user && S.user.employee && (S.user.employee.job_code || S.user.employee.jobCode) || '').trim().toUpperCase();
-  if (jobCode === 'PM' && S.pmPasuruanOffice && branchKey(S.pmPasuruanOffice.branch) !== branchKey(home.branch)) {
-    candidates.unshift(S.pmPasuruanOffice);
-  }
-  var accuracy = Number(p.accuracy), preferred = null, inside = null;
-  candidates.forEach(function(o) {
-    var d = jarakMeter(Number(p.latitude), Number(p.longitude), Number(o.latitude), Number(o.longitude));
-    var radius = Number(o.radius), maxAccuracy = Number(o.maxAccuracy);
-    if (!isFinite(d) || !isFinite(radius) || radius < 0 || !isFinite(maxAccuracy) || maxAccuracy < 0) return;
-    var accuracyOk = isFinite(accuracy) && accuracy >= 0 && accuracy <= maxAccuracy;
-    var candidate = { office:o, distance:d, radius:radius, maxAccuracy:maxAccuracy, accuracyOk:accuracyOk };
-    if (!preferred || (candidate.accuracyOk && !preferred.accuracyOk)) preferred = candidate;
-    if (accuracyOk && d <= radius) inside = candidate;
+  var candidates = [Object.assign({}, home, { isPrimary: true, isSecondary: false })];
+  var seen = Object.create(null);
+  if (home.branch) seen[branchKey(home.branch)] = true;
+  (Array.isArray(S.secondaryOffices) ? S.secondaryOffices : []).forEach(function (o) {
+    if (!o || !o.branch) return;
+    var k = branchKey(o.branch);
+    if (!k || seen[k]) return;
+    seen[k] = true;
+    candidates.push(Object.assign({}, o, { isPrimary: false, isSecondary: true }));
   });
-  var chosen = inside || preferred;
-  if (!chosen) return { inOffice:false, reason:'invalid-office', office:home };
-  var outsideByBackend = chosen.distance > chosen.radius;
-  var clearlyOutside = chosen.accuracyOk && outsideByBackend && (chosen.distance - accuracy) > chosen.radius;
-  return {
-    inOffice: !!inside,
-    outsideByBackend: outsideByBackend,
-    clearlyOutside: clearlyOutside,
-    uncertainOutside: chosen.accuracyOk && outsideByBackend && !clearlyOutside,
-    distance: chosen.distance,
-    accuracy: accuracy,
-    maxAccuracy: chosen.maxAccuracy,
-    office: chosen.office,
-    accuracyOk: chosen.accuracyOk,
-    accurate: chosen.accuracyOk
-  };
+  if (S.pmPasuruanOffice && S.pmPasuruanOffice.branch && !seen[branchKey(S.pmPasuruanOffice.branch)]) {
+    candidates.push(Object.assign({}, S.pmPasuruanOffice, { isPrimary: false, isSecondary: true }));
+  }
+  return rhEvaluateMultiOfficeCheck(p, gpsFixIsFresh(), candidates, jarakMeter);
 }
 
 function mapContainerLoading(key, el) {
@@ -7302,7 +7605,7 @@ function initAttMap(p, chk) {
   }
   var m = leafletBase('mapLeaflet', 'att', { zoom: MAP_CONFIG.controls.attendanceZoom }, function() { renderGpsUi(); });
   if (!m) throw new Error('Leaflet could not create the attendance map.');
-  ATT_MAP = { map: m, fitted: false, officeCircle: null, userMarker: null, accCircle: null, lastLat: p ? p.latitude : null, lastLon: p ? p.longitude : null };
+  ATT_MAP = { map: m, fitted: false, officeCircle: null, officeMarker: null, extraOfficeLayers: [], userMarker: null, accCircle: null, lastLat: p ? p.latitude : null, lastLon: p ? p.longitude : null };
   // Simpan posisi/zoom setiap kali pengguna menggeser atau memperbesar peta.
   m.on('moveend zoomend', function() { saveAttMapView(m); });
   var displayOffice = mapDisplayOffice(chk);
@@ -7320,6 +7623,7 @@ function initAttMap(p, chk) {
       color: MAP_CONFIG.officeMarker.color, fillColor: MAP_CONFIG.officeMarker.color, fillOpacity: 1
     }).addTo(m);
   }
+  drawSecondaryAttMapOffices(S.secondaryOffices, chk && chk.office);
   if (p) {
     ATT_MAP.accCircle = L.circle([p.latitude, p.longitude], {
       radius: Math.max(p.accuracy, 5),
@@ -7342,7 +7646,33 @@ function initAttMap(p, chk) {
   }
 }
 
-function syncAttMapOffice(office) {
+function drawSecondaryAttMapOffices(secondaryOffices, primaryOffice) {
+  if (!ATT_MAP || !ATT_MAP.map) return;
+  var m = ATT_MAP.map;
+  (ATT_MAP.extraOfficeLayers || []).forEach(function (layer) {
+    try { m.removeLayer(layer); } catch (e) {}
+  });
+  ATT_MAP.extraOfficeLayers = [];
+  var primaryKey = primaryOffice && primaryOffice.branch ? branchKey(primaryOffice.branch) : '';
+  (Array.isArray(secondaryOffices) ? secondaryOffices : (S.secondaryOffices || [])).forEach(function (sec) {
+    if (!sec || !validLL(Number(sec.latitude), Number(sec.longitude))) return;
+    if (primaryKey && sec.branch && branchKey(sec.branch) === primaryKey) return;
+    if (isFinite(Number(sec.radius)) && Number(sec.radius) > 0) {
+      var c = L.circle([Number(sec.latitude), Number(sec.longitude)], {
+        radius: Number(sec.radius), color: '#3FA877', weight: 1.5, dashArray: '5 4',
+        fillColor: '#3FA877', fillOpacity: 0.1
+      }).addTo(m);
+      ATT_MAP.extraOfficeLayers.push(c);
+    }
+    var mk = L.circleMarker([Number(sec.latitude), Number(sec.longitude)], {
+      radius: MAP_CONFIG.officeMarker.radius, color: '#3FA877',
+      fillColor: '#3FA877', fillOpacity: 1
+    }).addTo(m);
+    ATT_MAP.extraOfficeLayers.push(mk);
+  });
+}
+
+function syncAttMapOffice(office, secondaryOffices) {
   if (!ATT_MAP || !ATT_MAP.map || !office || !validLL(Number(office.latitude), Number(office.longitude))) return;
   var m = ATT_MAP.map;
   try { if (ATT_MAP.officeCircle) m.removeLayer(ATT_MAP.officeCircle); } catch (e) {}
@@ -7358,6 +7688,7 @@ function syncAttMapOffice(office) {
     radius: MAP_CONFIG.officeMarker.radius, color: MAP_CONFIG.officeMarker.color,
     fillColor: MAP_CONFIG.officeMarker.color, fillOpacity: 1
   }).addTo(m);
+  drawSecondaryAttMapOffices(secondaryOffices !== undefined ? secondaryOffices : S.secondaryOffices, office);
 }
 
 function fitAttMap(p, chk) {
@@ -7723,7 +8054,7 @@ function renderGpsUi() {
       ? '⚠️ Data lokasi kantor belum tersedia atau tidak valid. Muat ulang data aplikasi.'
       : !accuracyOk
         ? '⚠️ Akurasi GPS ' + Math.round(Number(p.accuracy)) + ' m; batas server ' + Math.round(chk.maxAccuracy) + ' m. Perbarui lokasi sebelum melanjutkan.'
-        : '✅ Lokasi GPS terbaru · ' + Math.round(chk.distance) + ' m dari kantor.';
+        : '✅ Lokasi GPS terbaru · ' + Math.round(chk.distance) + ' m dari kantor' + (chk.matchedSecondary && chk.office && chk.office.branch ? (' (' + chk.office.branch + ' · Home Base Kedua)') : (chk.office && chk.office.branch ? (' (' + chk.office.branch + ')') : '')) + '.';
   $('gpsWarn').style.display = (low || GPS.refreshFailed || (gpsFresh && !hasOffice)) ? 'flex' : 'none';
   $('btnNext1').disabled = !(gpsFresh && hasOffice && accuracyOk);
 
@@ -13096,13 +13427,31 @@ function downloadAppHtml() {
     var restrictedCount = rules && rules.employeeAreaRules
       ? Object.keys(rules.employeeAreaRules).filter(function (k) { return rules.employeeAreaRules[k] && rules.employeeAreaRules[k].mode === 'RESTRICTED'; }).length
       : 0;
+    var secondaryPeople = getActiveWorkRulesEmployees();
+    var secondaryOfficeCount = secondaryPeople.length
+      ? secondaryPeople.filter(function (emp) {
+          var res = rhResolveEmployeeSecondaryOffices(rules || {}, emp, getWorkRulesOfficeBranches(secondaryPeople));
+          return res && res.secondaryBranches && res.secondaryBranches.length > 0;
+        }).length
+      : (rules && rules.employeeSecondaryOffices
+        ? Object.keys(rules.employeeSecondaryOffices).filter(function (k) { return Array.isArray(rules.employeeSecondaryOffices[k]) && rules.employeeSecondaryOffices[k].length > 0; }).length
+        : 0);
     var cards = [
       {
         p: 'rules',
+        tab: 'areas',
         title: 'Aturan Pekerjaan & Area',
         badge: restrictedCount ? (restrictedCount + ' dibatasi') : 'Semua aktif',
         tone: 'emerald',
         icon: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>'
+      },
+      {
+        p: 'rules',
+        tab: 'offices',
+        title: 'Lokasi Karyawan (Home Base)',
+        badge: secondaryOfficeCount ? (secondaryOfficeCount + ' multi-lokasi') : 'Home Base Kedua',
+        tone: 'emerald',
+        icon: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>'
       },
       {
         p: 'attset',
@@ -13143,7 +13492,7 @@ function downloadAppHtml() {
     root.innerHTML =
       '<div class="rk-settings-grid">' +
       cards.map(function (c) {
-        return '<button type="button" class="rk-settings-card tone-' + escH(c.tone) + '" data-rk-settings-go="' + escH(c.p) + '">' +
+        return '<button type="button" class="rk-settings-card tone-' + escH(c.tone) + '" data-rk-settings-go="' + escH(c.p) + '"' + (c.tab ? (' data-rk-settings-tab="' + escH(c.tab) + '"') : '') + '>' +
           '<div class="rk-settings-card-top">' +
             '<span class="rk-settings-card-ic">' + c.icon + '</span>' +
             '<span class="rk-settings-card-badge">' + escH(c.badge) + '</span>' +
@@ -13158,16 +13507,42 @@ function downloadAppHtml() {
       root.addEventListener('click', function (ev) {
         var btn = ev.target.closest ? ev.target.closest('[data-rk-settings-go]') : null;
         if (!btn) return;
-        goPage(btn.getAttribute('data-rk-settings-go'));
+        var targetPage = btn.getAttribute('data-rk-settings-go');
+        var targetTab = btn.getAttribute('data-rk-settings-tab');
+        if (targetPage === 'rules' && targetTab) workRulesUI.tab = targetTab;
+        goPage(targetPage);
       });
     }
   }
 
   /* ---------------- Aturan Pekerjaan Fleksibel & Pembatasan Area Karyawan ---------------- */
-  var workRulesUI = { tab: 'areas', draft: null, empQuery: '', saving: false };
+  var workRulesUI = { tab: 'areas', draft: null, empQuery: '', officeQuery: '', officeBranches: [], saving: false };
   function cloneRules(obj) {
     try { return JSON.parse(JSON.stringify(obj)); }
     catch (e) { return window.rhWorkRules ? window.rhWorkRules.defaultRules() : {}; }
+  }
+  function getWorkRulesOfficeBranches(people) {
+    var byKey = Object.create(null);
+    function addBranch(raw) {
+      var name = String(raw == null ? '' : raw).trim();
+      var bk = rhBranchKeyPure(name);
+      if (!name || !bk || byKey[bk]) return;
+      byKey[bk] = name;
+    }
+    if (!RK_DESK_BRANCH_CACHE_LOADED) ['Pasuruan', 'Surabaya'].forEach(addBranch);
+    (workRulesUI.officeBranches || []).forEach(addBranch);
+    (RK_DESK_BRANCH_CACHE || []).forEach(addBranch);
+    (people || []).forEach(function (emp) {
+      addBranch(emp && (emp.branch || emp.cabang));
+    });
+    var rules = (workRulesUI && workRulesUI.draft) || (window.rhWorkRules && window.rhWorkRules.get());
+    var secMap = (rules && rules.employeeSecondaryOffices) || {};
+    Object.keys(secMap).forEach(function (nik) {
+      if (Array.isArray(secMap[nik])) secMap[nik].forEach(addBranch);
+    });
+    return Object.keys(byKey).map(function (k) { return byKey[k]; }).sort(function (a, b) {
+      return a.localeCompare(b, 'id', { sensitivity: 'base' });
+    });
   }
   function getActiveWorkRulesEmployees() {
     var byNik = Object.create(null);
@@ -13244,6 +13619,53 @@ function downloadAppHtml() {
       '</tr>';
     }).join('');
   }
+  function renderWorkRulesOfficeMatrixRows(draft, people, query, branches) {
+    var branchList = Array.isArray(branches) && branches.length ? branches : getWorkRulesOfficeBranches(people);
+    var colCount = 6 + branchList.length;
+    var canWrite = isSuperAdminRole();
+    var disabledAttr = canWrite ? '' : ' disabled';
+    var q = String(query || '').trim().toLowerCase();
+    var filtered = q ? people.filter(function (x) {
+      return String(x.nama || '').toLowerCase().indexOf(q) >= 0 ||
+        String(x.nik || '').toLowerCase().indexOf(q) >= 0 ||
+        String(x.jobCode || x.job_code || x.kode_jabatan || '').toLowerCase().indexOf(q) >= 0 ||
+        String(x.department || x.departemen || x.organization || '').toLowerCase().indexOf(q) >= 0 ||
+        String(x.cabang || x.branch || '').toLowerCase().indexOf(q) >= 0;
+    }) : people;
+    if (!filtered.length) {
+      return '<tr><td colspan="' + colCount + '"><div class="rk-empty">Tidak ada karyawan yang cocok.</div></td></tr>';
+    }
+    return filtered.map(function (emp) {
+      var nik = String(emp.nik || '').trim();
+      var jobCode = String(emp.jobCode || emp.job_code || emp.kode_jabatan || emp.kodeJabatan || '').trim() || '—';
+      var dept = String(emp.department || emp.departemen || emp.org || emp.organization || '').trim() || '—';
+      var primaryBranch = String(emp.branch || emp.cabang || '').trim();
+      var primaryKey = rhBranchKeyPure(primaryBranch);
+      var resolved = rhResolveEmployeeSecondaryOffices(draft, emp, branchList);
+      var secKeys = (resolved.secondaryBranches || []).map(rhBranchKeyPure);
+      var sourceTag = resolved.source === 'default'
+        ? '<small class="rk-rules-office-src" style="display:block;color:#007850;font-weight:600">Default PM</small>'
+        : (resolved.source === 'custom' ? '<small class="rk-rules-office-src" style="display:block;color:#B77932;font-weight:600">Kustom</small>' : '<small class="rk-rules-office-src" style="display:block;color:#74887B"></small>');
+      var totalCount = (primaryBranch ? 1 : 0) + resolved.secondaryBranches.length;
+      return '<tr data-rk-office-matrix-row="' + escH(nik) + '">' +
+        '<td><code>' + escH(nik) + '</code></td>' +
+        '<td><b>' + escH(emp.nama || nik) + '</b>' + sourceTag + '</td>' +
+        '<td><code>' + escH(jobCode) + '</code></td>' +
+        '<td>' + escH(dept) + '</td>' +
+        '<td><span class="rk-homebase-badge">' + escH(primaryBranch || 'Belum diatur') + '</span></td>' +
+        branchList.map(function (b) {
+          var bk = rhBranchKeyPure(b);
+          var isPrimaryCol = !!(primaryKey && bk === primaryKey);
+          var isChecked = isPrimaryCol || secKeys.indexOf(bk) >= 0;
+          if (isPrimaryCol) {
+            return '<td class="rk-rules-matrix-chk"><input type="checkbox" checked disabled aria-label="' + escH((emp.nama || nik) + ' - ' + b + ' (Home Base Utama)') + '"><small class="rk-rules-office-tag">Utama</small></td>';
+          }
+          return '<td class="rk-rules-matrix-chk"><input type="checkbox" aria-label="' + escH((emp.nama || nik) + ' - Home Base Kedua ' + b) + '" data-rk-office-matrix-nik="' + escH(nik) + '" data-rk-office-matrix-branch="' + escH(b) + '"' + (isChecked ? ' checked' : '') + disabledAttr + '></td>';
+        }).join('') +
+        '<td class="rk-rules-matrix-chk"><span class="rk-pill" data-rk-office-total="' + escH(nik) + '">' + totalCount + ' lokasi</span></td>' +
+      '</tr>';
+    }).join('');
+  }
   function renderWorkRulesPage() {
     var root = document.getElementById('rkp-rules');
     if (!root) return;
@@ -13263,7 +13685,18 @@ function downloadAppHtml() {
     }).catch(function () { paintWorkRulesPage(); });
     Promise.allSettled([
       syncEmpDirectory(false),
-      ensureKar(false)
+      ensureKar(false),
+      api('getLokasiKantor', [], 20000).then(function (r) {
+        var list = (r && (r.list || (r.data && r.data.list))) || [];
+        var active = list.filter(function (row) {
+          return row && row.branch && String(row.status || 'AKTIF').toUpperCase() === 'AKTIF';
+        }).map(function (row) { return String(row.branch).trim(); }).filter(Boolean);
+        if (active.length) {
+          workRulesUI.officeBranches = active;
+          RK_DESK_BRANCH_CACHE = active;
+          RK_DESK_BRANCH_CACHE_LOADED = true;
+        }
+      })
     ]).then(function () {
       if (cur === 'rules') paintWorkRulesPage();
     }).catch(function () {});
@@ -13275,24 +13708,29 @@ function downloadAppHtml() {
     var wr = window.rhWorkRules;
     var draft = workRulesUI.draft || cloneRules(wr.get());
     workRulesUI.draft = draft;
-    if (workRulesUI.tab !== 'areas' && workRulesUI.tab !== 'policy') workRulesUI.tab = 'areas';
+    if (workRulesUI.tab !== 'areas' && workRulesUI.tab !== 'policy' && workRulesUI.tab !== 'offices') workRulesUI.tab = 'areas';
     var canWrite = isSuperAdminRole();
     var disabledAttr = canWrite ? '' : ' disabled';
     var people = getActiveWorkRulesEmployees();
     var stdVals = wr.standardAreas.map(function (a) { return a.value; });
+    var branches = getWorkRulesOfficeBranches(people);
     var restrictedCount = people.filter(function (emp) {
       return rhResolveEmployeeAreaRule(draft, emp, stdVals).mode === 'RESTRICTED';
+    }).length;
+    var secondaryCount = people.filter(function (emp) {
+      return rhResolveEmployeeSecondaryOffices(draft, emp, branches).secondaryBranches.length > 0;
     }).length;
 
     var html =
       '<section class="rk-card rk-rules-hero">' +
         '<div class="rk-rules-hero-head">' +
-          '<h2>Aturan Pekerjaan &amp; Pembatasan Area</h2>' +
+          '<h2>Aturan Pekerjaan, Area &amp; Lokasi Kantor</h2>' +
           '<span class="rk-formula-role-pill">' + (canWrite ? 'SUPERADMIN' : escH(desktopRole())) + '</span>' +
         '</div>' +
         '<div class="rk-rules-tabs" role="tablist">' +
           '<button type="button" class="' + (workRulesUI.tab === 'areas' ? 'on' : '') + '" data-rk-rules-tab="areas">1. Pembatasan Area &amp; Global</button>' +
           '<button type="button" class="' + (workRulesUI.tab === 'policy' ? 'on' : '') + '" data-rk-rules-tab="policy">2. Kebijakan Presensi &amp; Face ID</button>' +
+          '<button type="button" class="' + (workRulesUI.tab === 'offices' ? 'on' : '') + '" data-rk-rules-tab="offices">3. Lokasi Home Base Kedua</button>' +
         '</div>' +
       '</section>';
 
@@ -13327,6 +13765,25 @@ function downloadAppHtml() {
             '</tbody></table></div>' +
           '</section>' +
         '</div>';
+    } else if (workRulesUI.tab === 'offices') {
+      html +=
+        '<div class="rk-rules-grid">' +
+          '<section class="rk-card rk-rules-card">' +
+            '<div class="rk-section-head"><h3>Konfigurasi Lokasi Karyawan (Home Base Utama &amp; Kedua)</h3><span class="rk-pill" id="rkRuleSecondaryCount">' + (secondaryCount ? (secondaryCount + ' multi-lokasi') : '1 lokasi saja') + '</span></div>' +
+            '<div class="rk-rules-info">' +
+              '<b>Aturan Home Base Kedua:</b> Nama <b>Home Base Utama</b> pada profil karyawan tetap tidak berubah. Lokasi cabang yang dicentang sebagai <b>Home Base Kedua</b> mengizinkan karyawan Clock In/Out di lokasi kantor tersebut <b>tanpa konfirmasi luar area</b>. Secara default, <b>PM</b> ber-home base non-Pasuruan terhubung ke <b>Pasuruan</b> agar tidak perlu konfirmasi area saat kunjungan namun tetap berhak atas <b>Ekstra Transport Pasuruan</b> (contoh: M. Chadaffi · Home Base Surabaya).' +
+            '</div>' +
+            '<div class="rk-rules-matrix-toolbar">' +
+              '<input type="search" id="rkRuleOfficeSearch" class="rk-in" placeholder="Cari NIK, nama karyawan, jobcode, departemen, home base…" value="' + escH(workRulesUI.officeQuery) + '">' +
+              (canWrite ? '<button type="button" class="rk-btn ghost" id="rkRulesResetOfficesBtn">Reset Default Lokasi</button>' : '') +
+            '</div>' +
+            '<div class="rk-table-wrap rk-rules-matrix-wrap"><table class="rk-table rk-rules-matrix-table rk-rules-office-table"><thead><tr><th>NIK</th><th>Nama Karyawan</th><th>Jobcode</th><th>Departemen</th><th>Home Base Utama</th>' +
+              branches.map(function (b) { return '<th>' + escH(b) + '</th>'; }).join('') +
+            '<th>Total Lokasi</th></tr></thead><tbody id="rkRuleOfficeMatrixBody">' +
+              renderWorkRulesOfficeMatrixRows(draft, people, workRulesUI.officeQuery, branches) +
+            '</tbody></table></div>' +
+          '</section>' +
+        '</div>';
     } else {
       var pol = draft.attendancePolicy || {};
       html +=
@@ -13355,7 +13812,7 @@ function downloadAppHtml() {
         '<div class="rk-card-sub">' + (draft.updatedAt ? ('Diperbarui: ' + escH(draft.updatedBy || 'SUPERADMIN') + ' · ' + escH(new Date(draft.updatedAt).toLocaleString('id-ID'))) : '') + '</div>' +
         '<div class="rk-toolbar">' +
           '<button type="button" class="rk-btn ghost" id="rkRulesReloadBtn">Muat Ulang</button>' +
-          '<button type="button" class="rk-btn" id="rkRulesSaveBtn"' + disabledAttr + '>' + (workRulesUI.saving ? 'Menyimpan…' : 'Simpan Semua Aturan &amp; Pembatasan Area') + '</button>' +
+          '<button type="button" class="rk-btn" id="rkRulesSaveBtn"' + disabledAttr + '>' + (workRulesUI.saving ? 'Menyimpan…' : 'Simpan Semua Aturan, Area &amp; Lokasi') + '</button>' +
         '</div>' +
       '</div>';
     root.innerHTML = html;
@@ -13381,6 +13838,13 @@ function downloadAppHtml() {
           rkToast('Aturan per karyawan dikembalikan ke default departemen & jobcode (klik Simpan untuk menyimpan).');
           return;
         }
+        if (ev.target && ev.target.id === 'rkRulesResetOfficesBtn') {
+          if (!isSuperAdminRole()) { rkToast('Hanya Superadmin yang dapat mengatur ulang lokasi Home Base Kedua.'); return; }
+          if (workRulesUI.draft) workRulesUI.draft.employeeSecondaryOffices = {};
+          paintWorkRulesPage();
+          rkToast('Lokasi Home Base Kedua dikembalikan ke default (PM non-Pasuruan → Pasuruan). Klik Simpan untuk menyimpan.');
+          return;
+        }
         if (ev.target && ev.target.id === 'rkRulesReloadBtn') {
           var loaded = await window.rhWorkRules.load(true);
           workRulesUI.draft = cloneRules(loaded);
@@ -13395,7 +13859,7 @@ function downloadAppHtml() {
           try {
             var saveRes = await window.rhWorkRules.save(workRulesUI.draft);
             workRulesUI.draft = cloneRules(saveRes.rules);
-            rkToast(saveRes.remoteSynced ? 'Aturan & pembatasan area tersimpan ke server.' : 'Aturan & pembatasan area tersimpan pada perangkat ini.');
+            rkToast(saveRes.remoteSynced ? 'Aturan, area & lokasi Home Base tersimpan ke server.' : 'Aturan, area & lokasi Home Base tersimpan pada perangkat ini.');
           } catch (e) {
             rkToast('Gagal menyimpan aturan: ' + (e && e.message || e));
           } finally {
@@ -13410,6 +13874,15 @@ function downloadAppHtml() {
           var tbody = document.getElementById('rkRuleEmpMatrixBody');
           if (tbody) {
             tbody.innerHTML = renderWorkRulesEmpMatrixRows(workRulesUI.draft, getActiveWorkRulesEmployees(), workRulesUI.empQuery);
+          }
+          return;
+        }
+        if (ev.target && ev.target.id === 'rkRuleOfficeSearch') {
+          workRulesUI.officeQuery = String(ev.target.value || '');
+          var obody = document.getElementById('rkRuleOfficeMatrixBody');
+          if (obody) {
+            var pList = getActiveWorkRulesEmployees();
+            obody.innerHTML = renderWorkRulesOfficeMatrixRows(workRulesUI.draft, pList, workRulesUI.officeQuery, getWorkRulesOfficeBranches(pList));
           }
           return;
         }
@@ -13428,6 +13901,48 @@ function downloadAppHtml() {
       });
       root.addEventListener('change', function (ev) {
         var matrixCb = ev.target && ev.target.getAttribute ? ev.target : null;
+        if (matrixCb && matrixCb.hasAttribute('data-rk-office-matrix-nik')) {
+          if (!isSuperAdminRole()) { ev.target.checked = !ev.target.checked; rkToast('Hanya Superadmin yang dapat mengubah lokasi Home Base Kedua.'); return; }
+          var nikOff = matrixCb.getAttribute('data-rk-office-matrix-nik');
+          var branchVal = matrixCb.getAttribute('data-rk-office-matrix-branch') || '';
+          var activeList = getActiveWorkRulesEmployees();
+          var allBranches = getWorkRulesOfficeBranches(activeList);
+          var empData = activeList.find(function (p) { return String(p.nik || '').trim() === String(nikOff || '').trim(); }) || { nik: nikOff };
+          var primaryBranch = String(empData.branch || empData.cabang || '').trim();
+          var defaultSecs = rhDefaultSecondaryOfficesForEmployee(empData, allBranches);
+          workRulesUI.draft.employeeSecondaryOffices = rhApplySecondaryOfficeMutation(
+            workRulesUI.draft.employeeSecondaryOffices,
+            nikOff,
+            branchVal,
+            !!matrixCb.checked,
+            primaryBranch,
+            { defaultBranches: defaultSecs }
+          );
+          var nextOff = rhResolveEmployeeSecondaryOffices(workRulesUI.draft, empData, allBranches);
+          var rowElOff = matrixCb.closest ? matrixCb.closest('tr[data-rk-office-matrix-row]') : null;
+          if (rowElOff) {
+            var secKeys = nextOff.secondaryBranches.map(rhBranchKeyPure);
+            rowElOff.querySelectorAll('[data-rk-office-matrix-branch]').forEach(function (cb) {
+              cb.checked = secKeys.indexOf(rhBranchKeyPure(cb.getAttribute('data-rk-office-matrix-branch'))) >= 0;
+            });
+            var srcEl = rowElOff.querySelector('.rk-rules-office-src');
+            if (srcEl) {
+              if (nextOff.source === 'default') { srcEl.style.color = '#007850'; srcEl.textContent = 'Default PM'; }
+              else if (nextOff.source === 'custom') { srcEl.style.color = '#B77932'; srcEl.textContent = 'Kustom'; }
+              else { srcEl.style.color = '#74887B'; srcEl.textContent = ''; }
+            }
+            var totalEl = rowElOff.querySelector('[data-rk-office-total]');
+            if (totalEl) totalEl.textContent = ((primaryBranch ? 1 : 0) + nextOff.secondaryBranches.length) + ' lokasi';
+          }
+          var secBadge = document.getElementById('rkRuleSecondaryCount');
+          if (secBadge) {
+            var nSec = activeList.filter(function (p) {
+              return rhResolveEmployeeSecondaryOffices(workRulesUI.draft, p, allBranches).secondaryBranches.length > 0;
+            }).length;
+            secBadge.textContent = nSec ? (nSec + ' multi-lokasi') : '1 lokasi saja';
+          }
+          return;
+        }
         if (matrixCb && matrixCb.hasAttribute('data-rk-emp-matrix-nik')) {
           if (!isSuperAdminRole()) { ev.target.checked = !ev.target.checked; rkToast('Hanya Superadmin yang dapat mengubah pembatasan area.'); return; }
           var nikKey = matrixCb.getAttribute('data-rk-emp-matrix-nik');
@@ -18191,6 +18706,7 @@ function renderMyApprovalsPage(){
     },
     eligibility:{meal_requires_on_time:true,meal_exclude_outside:true,transport_exclude_outside:true,phone_include_outside:true,outside_accept_either_event:true,outside_requires_clock_in:false,outside_ignore_late_early:true,standby_as_outside:true,piket_paid:true},
     piket_hourly_rate:15000,piket_min_hours:4,piket_max_hours:8,piket_rounding:'FLOOR_HOUR',
+    extra_transport_pm_pasuruan:null,
     extras:{family_trip:null,extra_transport:null,underpayment_last_month:null}
   };
   function incentiveJakartaParts(){
@@ -18402,6 +18918,16 @@ function renderMyApprovalsPage(){
       });
       config.outside_rates[area]=areaRates;
     });
+    var savedExtras=(incentiveUI.formula&&incentiveUI.formula.extras)||INCENTIVE_DEFAULTS.extras||{};
+    var extraField=document.getElementById('rkFormulaExtraTransportPmPasuruan');
+    var extraRaw=extraField?String(extraField.value==null?'':extraField.value).trim():'';
+    var extraRate=null;
+    if(extraRaw!==''){
+      extraRate=Number(extraRaw);
+      if(!Number.isFinite(extraRate)||extraRate<0)throw new Error('Tarif Ekstra Transport PM ke Pasuruan harus berupa angka nol atau lebih.');
+    }
+    config.extra_transport_pm_pasuruan=extraRate;
+    config.extras=Object.assign({},savedExtras,{extra_transport:extraRate});
     return config;
   }
   function formulaField(id,label,value){return '<label>'+escH(label)+'<input class="rk-in" id="'+id+'" type="number" min="0" step="1" value="'+escH(value)+'" '+(isSuperAdminRole()?'':'disabled')+'></label>';}
@@ -18451,7 +18977,8 @@ function renderIncentiveFormulaPage(){
     });
     html+='</tbody></table></div></section>'+
       '<section class="rk-card rk-formula-card"><div class="rk-formula-card-head"><div><h3>04 · Aturan Piket aktif</h3><p>Ketentuan ini dikunci sesuai keputusan perusahaan dan dihitung backend berdasarkan pasangan Clock In–Clock Out yang disetujui.</p></div><span class="rk-formula-tag">Aktif</span></div><div class="rk-incentive-grid"><label>Tarif per jam<input class="rk-in" disabled value="Rp 15.000"></label><label>Minimal durasi<input class="rk-in" disabled value="4 jam (di bawahnya Rp 0)"></label><label>Maksimal durasi per hari<input class="rk-in" disabled value="8 jam"></label><label>Pembulatan<input class="rk-in" disabled value="Kelipatan 1 jam, dibulatkan ke bawah"></label></div><div class="rk-formula-explain"><b>Transport &amp; Pulsa</b><span>Piket kantor: tetap mendapat transport dan pulsa harian. Piket dinas luar P1–P4/PL: tidak mendapat transport, tetap mendapat pulsa. P1–P4/PL pada kandidat ini dihitung sebagai Piket per jam tanpa tambahan tarif DL harian untuk mencegah pembayaran ganda; klausul kombinasi tarif DL perlu ditinjau terpisah.</span></div></section>'+
-      '<section class="rk-card rk-formula-card"><div class="rk-formula-card-head"><div><h3>05 · Komponen yang masih placeholder</h3><p>Ditampilkan untuk persiapan, tetapi tidak dihitung ke total sampai aturan resminya ditetapkan.</p></div><span class="rk-formula-tag muted">Tidak dihitung</span></div><div class="rk-incentive-grid"><label>Kompensasi pulang ke keluarga<input class="rk-in" disabled value="Belum didefinisikan"></label><label>Ekstra transport<input class="rk-in" disabled value="Belum didefinisikan"></label><label>Kurang bayar bulan lalu<input class="rk-in" disabled value="Belum didefinisikan"></label></div></section>' +
+      '<section class="rk-card rk-formula-card"><div class="rk-formula-card-head"><div><h3>05 · Klausul Ekstra Transport PM (Kunjungan ke Kantor Pasuruan)</h3><p>Berlaku bagi karyawan dengan Kode Jabatan <b>PM</b> dan Home Base Utama selain Pasuruan saat melakukan kunjungan &amp; presensi di Kantor Pasuruan.</p></div><span class="rk-formula-tag">PM · Pasuruan</span></div><div class="rk-incentive-grid"><label>Tarif ekstra transport PM ke Pasuruan per kunjungan (Rp)<input class="rk-in" id="rkFormulaExtraTransportPmPasuruan" type="number" min="0" step="1000" placeholder="Kosongkan bila dihitung manual / belum aktif" value="'+(d.extra_transport_pm_pasuruan==null?(d.extras&&d.extras.extra_transport!=null?escH(d.extras.extra_transport):''):escH(d.extra_transport_pm_pasuruan))+'" '+(isSuperAdminRole()?'':'disabled')+'></label></div><div class="rk-formula-explain"><b>Klausul Home Base Kedua</b><span>Jika <b>Pasuruan</b> diset sebagai <b>Home Base Kedua</b> pada menu <i>Settings → Lokasi Karyawan (Home Base)</i>, nama <b>Home Base Utama</b> (misal <i>Surabaya</i> untuk M. Chadaffi) tetap terjaga. Karyawan tidak perlu konfirmasi area luar saat Clock In/Out di Kantor Pasuruan dan tetap tercatat memenuhi klausul Ekstra Transport PM Pasuruan.</span></div></section>' +
+      '<section class="rk-card rk-formula-card"><div class="rk-formula-card-head"><div><h3>06 · Komponen yang masih placeholder</h3><p>Ditampilkan untuk persiapan, tetapi tidak dihitung ke total sampai aturan resminya ditetapkan.</p></div><span class="rk-formula-tag muted">Tidak dihitung</span></div><div class="rk-incentive-grid"><label>Kompensasi pulang ke keluarga<input class="rk-in" disabled value="Belum didefinisikan"></label><label>Kurang bayar bulan lalu<input class="rk-in" disabled value="Belum didefinisikan"></label></div></section>' +
       '<div class="rk-formula-footer"><div class="rk-incentive-note" id="rkFormulaNote">Memeriksa formula tersimpan...</div><div class="rk-toolbar"><button class="rk-btn ghost" id="rkFormulaReload" type="button">Muat Formula Tersimpan</button><span style="flex:1"></span><button class="rk-btn" id="rkFormulaSave" type="button" '+(isSuperAdminRole()?'':'disabled')+'>Simpan Formula (Superadmin)</button></div></div>';
     el.innerHTML=html;
     loadReimbursementLimits();
@@ -18469,7 +18996,7 @@ function renderIncentiveFormulaPage(){
   function applyIncentiveFormula(cfg){
     if(!cfg||typeof cfg!=='object')return;var d=Object.assign({},INCENTIVE_DEFAULTS,cfg);var outside=Object.assign({},INCENTIVE_DEFAULTS.outside_rates,cfg.outside_rates||{});d.outside_rates=outside;
     function set(id,v){var e=document.getElementById(id);if(e&&v!=null)e.value=v;}
-    set('rkFormulaMealOther',d.meal_other);set('rkFormulaMealOb',d.meal_ob);set('rkFormulaTransportDaily',d.transport_daily);set('rkFormulaTransportCap',d.transport_cap);set('rkFormulaTransportThreshold',d.transport_threshold);set('rkFormulaPhoneDaily',d.phone_daily);set('rkFormulaPhoneCap',d.phone_cap);set('rkFormulaPhoneThreshold',d.phone_threshold);var elg=Object.assign({},INCENTIVE_DEFAULTS.eligibility,cfg.eligibility||{});function setCheck(id,v){var e=document.getElementById(id);if(e)e.checked=!!v;}setCheck('rkFormulaMealOnTime',elg.meal_requires_on_time);setCheck('rkFormulaMealExcludeOutside',elg.meal_exclude_outside);setCheck('rkFormulaTransportExcludeOutside',elg.transport_exclude_outside);setCheck('rkFormulaPhoneIncludeOutside',elg.phone_include_outside);setCheck('rkFormulaOutsideEitherEvent',elg.outside_accept_either_event!==false && elg.outside_requires_clock_in!==true);setCheck('rkFormulaOutsideIgnoreLate',elg.outside_ignore_late_early);setCheck('rkFormulaStandbyPaid',elg.standby_as_outside);setCheck('rkFormulaPiketPaid',elg.piket_paid);
+    set('rkFormulaMealOther',d.meal_other);set('rkFormulaMealOb',d.meal_ob);set('rkFormulaTransportDaily',d.transport_daily);set('rkFormulaTransportCap',d.transport_cap);set('rkFormulaTransportThreshold',d.transport_threshold);set('rkFormulaPhoneDaily',d.phone_daily);set('rkFormulaPhoneCap',d.phone_cap);set('rkFormulaPhoneThreshold',d.phone_threshold);var extraEl=document.getElementById('rkFormulaExtraTransportPmPasuruan');if(extraEl){var ev=d.extra_transport_pm_pasuruan!=null?d.extra_transport_pm_pasuruan:(d.extras&&d.extras.extra_transport!=null?d.extras.extra_transport:'');extraEl.value=ev==null?'':String(ev);}var elg=Object.assign({},INCENTIVE_DEFAULTS.eligibility,cfg.eligibility||{});function setCheck(id,v){var e=document.getElementById(id);if(e)e.checked=!!v;}setCheck('rkFormulaMealOnTime',elg.meal_requires_on_time);setCheck('rkFormulaMealExcludeOutside',elg.meal_exclude_outside);setCheck('rkFormulaTransportExcludeOutside',elg.transport_exclude_outside);setCheck('rkFormulaPhoneIncludeOutside',elg.phone_include_outside);setCheck('rkFormulaOutsideEitherEvent',elg.outside_accept_either_event!==false && elg.outside_requires_clock_in!==true);setCheck('rkFormulaOutsideIgnoreLate',elg.outside_ignore_late_early);setCheck('rkFormulaStandbyPaid',elg.standby_as_outside);setCheck('rkFormulaPiketPaid',elg.piket_paid);
     ['AREA 1','AREA 2','AREA 3','AREA 4','AREA LAIN'].forEach(function(area,idx){INCENTIVE_OUTSIDE_JOB_CODES.forEach(function(role){set('rkFormulaArea'+(idx+1)+role,(outside[area]||{})[role]);});});
   }
   function loadIncentiveFormula(force){
@@ -18498,7 +19025,7 @@ function renderIncentiveFormulaPage(){
   function incentiveEmployeeDetailTable(row){
     var details=Array.isArray(row.details)?row.details:[];
     if(!details.length)return '<div class="rk-empty">Belum ada rincian event absensi untuk karyawan ini pada periode terpilih.</div>';
-    return '<div class="rk-table-wrap"><table class="rk-incentive-table"><thead><tr><th>Tanggal</th><th>Kode</th><th>Clock In</th><th>Clock Out</th><th>Ketepatan</th><th>Area</th><th>Makan</th><th>Transport</th><th>Pulsa</th><th>Dinas luar</th><th>Piket</th><th>Catatan audit</th></tr></thead><tbody>'+details.map(function(d){var warns=Array.isArray(d.warnings)?d.warnings.join(' · '):String(d.warnings||'');var rateMeta=d.outside_rate_key?String(d.outside_rate_key)+' · '+String(d.outside_job_code||row.job_code||'Kode Jabatan kosong'):'';var rateMissing=(d.outside_eligible===true&&d.outside_rate_configured===false)?'<br><small style="color:#a33;font-weight:700">Tarif belum diatur</small>':'';return '<tr><td>'+escH(d.date||'—')+'</td><td>'+escH(d.attendance_code||'—')+'</td><td>'+escH(d.clock_in||'—')+'<br><small>'+escH(d.clock_in_status||'')+'</small></td><td>'+escH(d.clock_out||'—')+'<br><small>'+escH(d.clock_out_status||'')+'</small></td><td>'+escH(d.punctuality_status||'—')+'</td><td>'+escH(d.area||'—')+'</td><td>'+incentiveMoney(d.meal_amount)+'</td><td>'+((d.transport_eligible===true)?'Ya':'—')+'</td><td>'+((d.phone_eligible===true)?'Ya':'—')+'</td><td>'+incentiveMoney(d.outside_amount)+(rateMeta?'<br><small>'+escH(rateMeta)+'</small>':'')+rateMissing+'</td><td>'+escH(d.picket_hours_paid||0)+' jam<br>'+incentiveMoney(d.picket_amount)+'</td><td>'+escH(warns||'—')+'</td></tr>';}).join('')+'</tbody></table></div>';
+    return '<div class="rk-table-wrap"><table class="rk-incentive-table"><thead><tr><th>Tanggal</th><th>Kode</th><th>Clock In</th><th>Clock Out</th><th>Ketepatan</th><th>Area</th><th>Makan</th><th>Transport</th><th>Pulsa</th><th>Dinas luar</th><th>Piket</th><th>Catatan audit</th></tr></thead><tbody>'+details.map(function(d){var warns=Array.isArray(d.warnings)?d.warnings.join(' · '):String(d.warnings||'');var locHint=[d.office_branch,d.officeBranch,d.branch,d.location_name,d.lokasi,d.office].filter(Boolean).join(' ');var isPasuruanVisit=d.extra_transport_eligible===true||d.pasuruan_visit===true||/\bpasuruan\b/i.test(locHint)||(/\bpasuruan\b/i.test(String(d.area||''))&&!/^area\s*[1-4]/i.test(String(d.area||'')));var extraNoteHtml=isPasuruanVisit?'<small style="display:block;color:#007850;font-weight:700">Kunjungan Kantor Pasuruan · Ekstra Transport</small>':'';var rateMeta=d.outside_rate_key?String(d.outside_rate_key)+' · '+String(d.outside_job_code||row.job_code||'Kode Jabatan kosong'):'';var rateMissing=(d.outside_eligible===true&&d.outside_rate_configured===false)?'<br><small style="color:#a33;font-weight:700">Tarif belum diatur</small>':'';return '<tr><td>'+escH(d.date||'—')+'</td><td>'+escH(d.attendance_code||'—')+'</td><td>'+escH(d.clock_in||'—')+'<br><small>'+escH(d.clock_in_status||'')+'</small></td><td>'+escH(d.clock_out||'—')+'<br><small>'+escH(d.clock_out_status||'')+'</small></td><td>'+escH(d.punctuality_status||'—')+'</td><td>'+escH(d.area||'—')+'</td><td>'+incentiveMoney(d.meal_amount)+'</td><td>'+((d.transport_eligible===true)?'Ya':'—')+'</td><td>'+((d.phone_eligible===true)?'Ya':'—')+'</td><td>'+incentiveMoney(d.outside_amount)+(rateMeta?'<br><small>'+escH(rateMeta)+'</small>':'')+rateMissing+'</td><td>'+escH(d.picket_hours_paid||0)+' jam<br>'+incentiveMoney(d.picket_amount)+'</td><td>'+escH(warns||(extraNoteHtml?'':'—'))+extraNoteHtml+'</td></tr>';}).join('')+'</tbody></table></div>';
   }
   function incentiveEmployeeSignatory(root, employeeId){
     root=root||{};var map=root.by_employee_id||root.byEmployeeId||root.employee_overrides||{};
@@ -18855,12 +19382,25 @@ function renderIncentiveFormulaPage(){
     incentiveUI.employeeRecap=null;incentiveUI.employeeRecapParams=null;
     if(btn){btn.disabled=true;btn.textContent='Memuat...';}if(btnLedger){btnLedger.disabled=true;btnLedger.textContent='Memuat...';}
     if(note)note.textContent='';if(box)box.innerHTML='<div class="rk-loading">Menghitung insentif...</div>';
-    return rpcOptional('hr_get_incentive_employee_recap',{p_start_date:p.from,p_end_date:p.to,p_employee_id:selected==='ALL'?null:selected}).then(function(r){
+    return Promise.all([
+      rpcOptional('hr_get_incentive_employee_recap',{p_start_date:p.from,p_end_date:p.to,p_employee_id:selected==='ALL'?null:selected}),
+      incentiveUI.formulaLoaded ? Promise.resolve(incentiveUI.formula) : rpcOptional('hr_get_incentive_formula',{}).catch(function(){return null;})
+    ]).then(function(pair){
+      var r=pair[0], fResp=pair[1];
+      if(fResp && !incentiveUI.formulaLoaded){incentiveUI.formula=fResp.config||fResp.formula||fResp;incentiveUI.formulaLoaded=true;}
       if(!r){incentiveUI.employeeRecap=null;incentiveUI.employeeRecapParams=null;if(box)box.innerHTML='<div class="rk-note">RPC hr_get_incentive_employee_recap belum tersedia atau gagal. Jalankan patch backend terlebih dahulu.</div>';if(note)note.textContent='';return null;}
-      incentiveUI.employeeRecap=r;incentiveUI.employeeRecapParams={from:p.from,to:p.to,employeeId:selected};var rows=incentiveRows(r);
+      var rawRows=incentiveRows(r);
+      var rows=rhEnrichIncentiveExtraTransport(rawRows, incentiveUI.formula||INCENTIVE_DEFAULTS, empCurrentList());
+      var normalizedPack=Array.isArray(r)?rows:Object.assign({},r,{records:rows,rows:undefined,list:undefined,rekap:undefined});
+      if(!Array.isArray(r) && Array.isArray(r.rows)) normalizedPack.rows=rows;
+      if(!Array.isArray(r) && Array.isArray(r.list)) normalizedPack.list=rows;
+      if(!Array.isArray(r) && Array.isArray(r.rekap)) normalizedPack.rekap=rows;
+      if(!Array.isArray(r) && Array.isArray(r.data)) normalizedPack.data=rows;
+      incentiveUI.employeeRecap=normalizedPack;incentiveUI.employeeRecapParams={from:p.from,to:p.to,employeeId:selected};
+      var hasClientPreview=rows.some(function(x){return x&&x.extra_transport_preview===true;});
       if(box){box.innerHTML=incentiveRecapTable(rows)+rows.map(function(x){var name=x.nama||x.employee_id||'Karyawan';return '<section class="rk-card"><h3>'+escH(name)+'</h3>'+incentiveEmployeeDetailTable(x)+'</section>';}).join('');}
-      if(note)note.textContent='';
-      if(btn){btn.disabled=!rows.length;btn.textContent='Cetak PDF';}if(btnLedger){btnLedger.disabled=!rows.length;btnLedger.textContent='Cetak Rekap';}var bkk=document.getElementById('rkIncEmpPrintBkk'),reim=document.getElementById('rkIncEmpPrintReimburse');if(bkk)bkk.disabled=!rows.length;if(reim)reim.disabled=!rows.length;return r;
+      if(note)note.textContent=hasClientPreview?'Catatan: Sebagian nilai Ekstra Transport PM ke Pasuruan dihitung dari tarif Formula Insentif (pratinjau lokal). Pastikan RPC backend membaca tarif ini untuk perhitungan final database.':'';
+      if(btn){btn.disabled=!rows.length;btn.textContent='Cetak PDF';}if(btnLedger){btnLedger.disabled=!rows.length;btnLedger.textContent='Cetak Rekap';}var bkk=document.getElementById('rkIncEmpPrintBkk'),reim=document.getElementById('rkIncEmpPrintReimburse');if(bkk)bkk.disabled=!rows.length;if(reim)reim.disabled=!rows.length;return normalizedPack;
     }).catch(function(e){incentiveUI.employeeRecap=null;incentiveUI.employeeRecapParams=null;if(box)box.innerHTML='<div class="rk-note">Gagal memuat rekap: '+escH(e&&e.message||e)+'</div>';if(note)note.textContent='';if(btn){btn.disabled=true;btn.textContent='Cetak PDF';}if(btnLedger){btnLedger.disabled=true;btnLedger.textContent='Cetak Rekap';}var bkk=document.getElementById('rkIncEmpPrintBkk'),reim=document.getElementById('rkIncEmpPrintReimburse');if(bkk)bkk.disabled=true;if(reim)reim.disabled=true;return null;});
   }
   function incentiveLedgerPeriodLabel(p){
@@ -23098,6 +23638,35 @@ body.rh-desk-on .rk-cuti-detail-actions button:disabled {
     height: 16px;
     accent-color: #007850;
     cursor: pointer;
+  }
+  body.rh-desk-on .rk-rules-info {
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    border-radius: 9px;
+    background: #F4FAF6;
+    border: 1px solid #D3E6D9;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #264234;
+  }
+  body.rh-desk-on .rk-homebase-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    background: #ECF5EF;
+    color: #00553A;
+    border: 1px solid #C8E0D1;
+    white-space: nowrap;
+  }
+  body.rh-desk-on .rk-rules-office-tag {
+    display: block;
+    font-size: 10px;
+    font-weight: 700;
+    color: #007850;
+    margin-top: 2px;
   }
   body.rh-desk-on .rk-rules-policy-grid { display: grid; gap: 10px; }
   body.rh-desk-on .rk-rules-shortcuts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #E8EFEA; }
