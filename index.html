@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id"><head>
-<meta name="reholz-release" content="v14.9.8-hris-homebase">
+<meta name="reholz-release" content="v14.9.9-hris-updates">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <link rel="preconnect" href="https://unpkg.com" crossorigin="">
@@ -16,7 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/pwa-192x192.png">
-<meta name="app-release" content="v14.9.8-hris-homebase">
+<meta name="app-release" content="v14.9.9-hris-updates">
 <title>ReHolz HRIS</title>
 <meta name="description" content="Portal sistem terintegrasi untuk mengelola data karyawan ReHolz.">
 <meta property="og:title" content="ReHolz HRIS">
@@ -2441,7 +2441,11 @@ body.rk-printing-incentive .rk-incentive-print-page h2 { margin: 7px 0 4px; }
 }
 .rk-incentive-print-host { display:none; }
 @media print {
-  body.rk-printing-incentive > :not(#rkIncentivePrintHost) { display:none!important; }
+  body.rk-printing-incentive > :not(#rkIncentivePrintHost),
+  body.rk-printing-incentive .scr,
+  body.rk-printing-incentive #rhDesk,
+  body.rh-print-standalone .scr,
+  body.rh-print-standalone #rhDesk { display:none!important; }
   body.rk-printing-incentive #rkIncentivePrintHost { display:block!important; position:static!important; width:100%!important; margin:0!important; padding:0!important; color:#1e3027!important; background:#fff!important; font-family:Arial,Helvetica,sans-serif!important; }
   body.rk-printing-incentive .rk-incentive-print-page { display:block; width:100%; box-sizing:border-box; min-height:0; padding:6mm; page-break-after:always; break-after:page; }
   body.rk-printing-incentive .rk-incentive-print-page:last-child { page-break-after:auto; break-after:auto; }
@@ -2603,7 +2607,9 @@ body.rh-desk-on .rk-formula-footer{position:sticky;bottom:0;z-index:4;padding:12
 @media(max-width:620px){.rk-dashboard-panels{grid-template-columns:1fr}.rk-adjustment-form{grid-template-columns:1fr}}
 
 .rk-admin-manage-card{min-height:400px}.rk-manage-role{white-space:nowrap;border:1px solid #dce8df;border-radius:999px;padding:6px 10px;color:#37604b;background:#f4f8f5;font-size:11px;font-weight:800}.rk-manage-toolbar{display:grid;grid-template-columns:minmax(240px,1.6fr) minmax(180px,.8fr);gap:12px;align-items:end;margin:18px 0}.rk-manage-toolbar label{display:grid;gap:6px;font-size:12px;font-weight:700;color:#53695c}.rk-manage-tabs{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 13px;border-bottom:1px solid #e3ebe5}.rk-manage-tabs button{border:1px solid #dce7df;border-radius:9px;background:#fff;color:#496456;padding:9px 14px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.rk-manage-tabs button.on{background:#eaf4ec;color:#00553a;border-color:#8db99b}.rk-manage-content{padding-top:14px;min-height:130px}.rk-manage-list-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px;color:#375747;font-size:13px}.rk-manage-table-wrap{overflow:auto;border:1px solid #e3ebe5;border-radius:12px}.rk-manage-table{width:100%;border-collapse:collapse;min-width:700px;font-size:12px}.rk-manage-table th,.rk-manage-table td{padding:11px 12px;border-bottom:1px solid #edf1ee;text-align:left;vertical-align:middle}.rk-manage-table th{background:#f6f9f7;color:#53695c;font-size:10px;text-transform:uppercase;letter-spacing:.04em}.rk-manage-table tr:last-child td{border-bottom:0}.rk-manage-delete{border:1px solid #f0d4d0;background:#fff6f4;color:#ae4035;border-radius:8px;padding:7px 10px;font:inherit;font-size:11px;font-weight:750;cursor:pointer;white-space:nowrap}.rk-manage-delete:hover{background:#feece8}.rk-manage-readonly{margin:14px 0 0;color:#75857a;font-size:11px}.rk-manage-content .rk-empty{padding:28px 12px;text-align:center;color:#74847a;font-size:13px}
-@media(max-width:760px){.rh-refresh-options-overlay{align-items:flex-end}.rk-manage-toolbar{grid-template-columns:1fr}.rk-manage-list-head{align-items:flex-start;flex-direction:column}.rk-manage-role{display:none}}
+.rk-manage-row-click{cursor:pointer;transition:background .12s ease}.rk-manage-row-click:hover td{background:#f2f8f4}.rk-manage-subline{display:block;margin-top:2px;color:#6e8275;font-size:10.5px;font-weight:500}.rk-manage-reason-clip{display:block;max-width:260px;margin-top:2px;color:#566a5e;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rk-manage-actions{display:flex;gap:6px;align-items:center;white-space:nowrap}.rk-manage-detail-btn{border:1px solid #cfe0d5;background:#f3f8f4;color:#00553a;border-radius:8px;padding:7px 10px;font:inherit;font-size:11px;font-weight:750;cursor:pointer;white-space:nowrap}.rk-manage-detail-btn:hover{background:#e3f1e7}
+.rk-manage-modal-shade{position:fixed;inset:0;z-index:10060;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(15,38,28,.45);backdrop-filter:blur(3px)}.rk-manage-modal-shade.on{display:flex}.rk-manage-modal{width:min(680px,calc(100vw - 36px));max-height:86vh;overflow:auto;position:relative;background:#fff;border:1px solid #dbe7de;border-radius:16px;box-shadow:0 24px 68px rgba(0,43,29,.22);padding:22px 22px 20px;color:#1e2b23}.rk-manage-modal h3{margin:0 36px 4px 0;font-size:17px;color:#007850}.rk-manage-modal-sub{margin:0 0 14px;color:#62756a;font-size:12px}.rk-manage-modal-close{position:absolute;right:16px;top:16px;width:32px;height:32px;border-radius:50%;background:#e6f0e8;color:#007850;font-size:21px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}.rk-manage-dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin:0 0 14px;padding:12px;border:1px solid #e4ece6;border-radius:12px;background:#f8fbf9}.rk-manage-dl div{min-width:0}.rk-manage-dl dt{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:#64786c;font-weight:750;margin-bottom:2px}.rk-manage-dl dd{margin:0;font-size:12.5px;font-weight:600;color:#1f3328;word-break:break-word}.rk-manage-reason-box{padding:12px;border:1px solid #e3ebe5;border-radius:11px;background:#fff;margin-bottom:12px}.rk-manage-reason-box b{display:block;font-size:11px;color:#556b5f;margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}.rk-manage-reason-box p{margin:0;font-size:12.5px;line-height:1.5;white-space:pre-wrap;color:#1e2b23}.rk-manage-modal-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid #e8efe9}.rk-manage-modal-foot .rk-manage-delete{padding:9px 14px;font-size:12px}
+@media(max-width:760px){.rh-refresh-options-overlay{align-items:flex-end}.rk-manage-toolbar{grid-template-columns:1fr}.rk-manage-list-head{align-items:flex-start;flex-direction:column}.rk-manage-role{display:none}.rk-manage-dl{grid-template-columns:1fr}}
 </style>
 
 <style id="rh-logo-direct-placement-20261106">
@@ -3778,8 +3784,8 @@ window.__APP_PREPARING_ASSETS = true;
 var SUPABASE_URL = 'https://qfnlnaaamgbdfpapalvc.supabase.co';
 var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFmbmxuYWFhbWdiZGZwYXBhbHZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NTA4NjQsImV4cCI6MjExMTEyNjg2NH0.Lv1G6JWnllMwKNoSeBXP9wToU_fkdt4Q-WKnOet0_Mc';
 var APP_VERSION = '6.9-REHOLZ-REIMBURSEMENT-REALIZATION-APPROVAL-SDR'; // Kept in sync with existing app-version RPC to avoid forced reload loops.
-var RH_HTML_RELEASE = 'v14.9.8-hris-homebase';
-var RH_DISPLAY_VERSION = 'v14.9.8';
+var RH_HTML_RELEASE = 'v14.9.9-hris-updates';
+var RH_DISPLAY_VERSION = 'v14.9.9';
 var RH_RELEASE_STORAGE_KEY = 'reh_html_release_seen';
 var RH_RELEASE_UPGRADE_ACTIVE = false;
 var MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/model/';
@@ -4100,8 +4106,9 @@ function rhApplyWorkRulesToRuntime(rules) {
 function rhFindEmployeeForAreaRule(nik) {
   var id = String(nik || '').trim();
   if (!id) return null;
+  var idKey = id.toUpperCase();
   var pools = [];
-  if (typeof S !== 'undefined' && S && S.user && S.user.employee && String(S.user.nik || '').trim() === id) {
+  if (typeof S !== 'undefined' && S && S.user && S.user.employee && String(S.user.nik || '').trim().toUpperCase() === idKey) {
     pools.push(S.user.employee);
   }
   if (typeof empUI !== 'undefined' && empUI && Array.isArray(empUI.fullList)) pools = pools.concat(empUI.fullList);
@@ -4113,8 +4120,8 @@ function rhFindEmployeeForAreaRule(nik) {
   var merged = { nik: id };
   pools.forEach(function (row) {
     if (!row || typeof row !== 'object') return;
-    var rowId = String(row.nik || row.employee_id || row.employeeId || '').trim();
-    if (rowId !== id) return;
+    var rowId = String(row.nik || row.employee_id || row.employeeId || '').trim().toUpperCase();
+    if (rowId !== idKey) return;
     Object.keys(row).forEach(function (k) {
       if (row[k] !== null && row[k] !== undefined && String(row[k]).trim() !== '') merged[k] = row[k];
     });
@@ -4192,7 +4199,12 @@ async function rhLoadWorkRules(force) {
     if (!tok) return RH_WORK_RULES;
     var loader = force ? rpcUncached : rpc;
     var resp = await loader('hr_get_app_rules', { p_token: tok, p_nik: (S && S.user && S.user.nik) || null }, 15000);
-    var loaded = resp && (resp.rules || resp.data || (resp.areas ? resp : null));
+    var loaded = resp && (
+      resp.rules ||
+      (resp.data && (resp.data.rules || resp.data)) ||
+      resp.app_rules ||
+      ((resp.areas || resp.employeeAreaRules || resp.employeeSecondaryOffices) ? resp : null)
+    );
     if (loaded && typeof loaded === 'object') {
       rhApplyWorkRulesToRuntime(loaded);
       RH_WORK_RULES_LAST_SYNC = Date.now();
@@ -4401,6 +4413,19 @@ function rhDefaultAreaRuleForEmployee(emp) {
   return null;
 }
 
+function rhFindMapEntryByNik(map, nik) {
+  if (!map || typeof map !== 'object') return null;
+  var key = String(nik || '').trim();
+  if (!key) return null;
+  if (Object.prototype.hasOwnProperty.call(map, key)) return map[key];
+  var norm = key.toUpperCase();
+  var keys = Object.keys(map);
+  for (var i = 0; i < keys.length; i++) {
+    if (String(keys[i] || '').trim().toUpperCase() === norm) return map[keys[i]];
+  }
+  return null;
+}
+
 function rhResolveEmployeeAreaRule(rules, empOrNik, standardAreaValues) {
   var allValues = Array.isArray(standardAreaValues) && standardAreaValues.length
     ? standardAreaValues.slice()
@@ -4408,7 +4433,7 @@ function rhResolveEmployeeAreaRule(rules, empOrNik, standardAreaValues) {
   var emp = (empOrNik && typeof empOrNik === 'object') ? empOrNik : { nik: String(empOrNik || '') };
   var nik = String(emp.nik || emp.employee_id || emp.employeeId || '').trim();
   var map = (rules && rules.employeeAreaRules) || {};
-  var explicit = nik ? map[nik] : null;
+  var explicit = nik ? rhFindMapEntryByNik(map, nik) : null;
   if (explicit && typeof explicit === 'object') {
     var mode = String(explicit.mode || 'ALL').toUpperCase() === 'RESTRICTED' ? 'RESTRICTED' : 'ALL';
     if (mode === 'RESTRICTED') {
@@ -4712,11 +4737,12 @@ function rhResolveEmployeeSecondaryOffices(rules, empOrNik, availableBranches) {
   });
   var map = (rules && rules.employeeSecondaryOffices && typeof rules.employeeSecondaryOffices === 'object')
     ? rules.employeeSecondaryOffices : {};
-  var hasExplicit = !!(nik && Object.prototype.hasOwnProperty.call(map, nik) && Array.isArray(map[nik]));
+  var explicitList = nik ? rhFindMapEntryByNik(map, nik) : null;
+  var hasExplicit = Array.isArray(explicitList);
   if (hasExplicit) {
     var seen = Object.create(null);
     var resolved = [];
-    map[nik].forEach(function (rawName) {
+    explicitList.forEach(function (rawName) {
       var name = String(rawName == null ? '' : rawName).trim();
       var bk = rhBranchKeyPure(name);
       if (!name || !bk || bk === primaryKey || seen[bk]) return;
@@ -4899,6 +4925,171 @@ function rhEnrichIncentiveExtraTransport(rows, formula, employees) {
   });
 }
 
+function rhShouldAutoReloadUpdate(currentRelease, remoteRelease, lastAutoTarget, isBusy) {
+  var cur = String(currentRelease || '').trim();
+  var rem = String(remoteRelease || '').trim();
+  var prev = String(lastAutoTarget || '').trim();
+  if (!cur || !rem || cur === rem) return false;
+  if (prev && prev === rem) return false;
+  if (isBusy) return false;
+  return true;
+}
+
+function rhParseAttendanceAdjustmentMeta(row, enrichRow) {
+  row = row || {};
+  var extra = (enrichRow && typeof enrichRow === 'object') ? enrichRow : {};
+  function firstVal(keys) {
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      if (row[k] !== null && row[k] !== undefined && String(row[k]).trim() !== '') return row[k];
+      if (extra[k] !== null && extra[k] !== undefined && String(extra[k]).trim() !== '') return extra[k];
+    }
+    return '';
+  }
+  function firstBool(keys) {
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      var v = row[k] !== undefined && row[k] !== null && row[k] !== '' ? row[k] : extra[k];
+      if (v === true || v === false) return v;
+      var s = String(v == null ? '' : v).trim().toLowerCase();
+      if (s === 'true' || s === '1' || s === 'ya' || s === 'yes') return true;
+      if (s === 'false' || s === '0' || s === 'tidak' || s === 'no') return false;
+    }
+    return null;
+  }
+  function mapCodeOrArea(rawAreaVal, rawCodeVal) {
+    var a = String(rawAreaVal || '').trim();
+    var c = String(rawCodeVal || '').trim().toUpperCase();
+    var up = a.toUpperCase();
+    if (/SURABAYA.*SEKITAR|AREA\s*SEKITAR/i.test(a) || /^(SBY)$/i.test(up)) return 'Area Sekitar';
+    if (/^AREA\s*(LAIN|LAINNYA|OTHER)\b/i.test(a) || /^(AX)$/i.test(up)) return 'Area lainnya';
+    if (/^AREA\s*1\b/i.test(a) || /^(A1)$/i.test(up)) return 'Area 1';
+    if (/^AREA\s*2\b/i.test(a) || /^(A2)$/i.test(up)) return 'Area 2';
+    if (/^AREA\s*3\b/i.test(a) || /^(A3)$/i.test(up)) return 'Area 3';
+    if (/^AREA\s*4\b/i.test(a) || /^(A4)$/i.test(up)) return 'Area 4';
+    if (/^(SBY)$/i.test(c)) return 'Area Sekitar';
+    if (/^(A1|DL1|SDL1|P1)$/i.test(c) || /^(DL1|SDL1|P1)$/i.test(up)) return 'Area 1';
+    if (/^(A2|DL2|SDL2|P2)$/i.test(c) || /^(DL2|SDL2|P2)$/i.test(up)) return 'Area 2';
+    if (/^(A3|DL3|SDL3|P3)$/i.test(c) || /^(DL3|SDL3|P3)$/i.test(up)) return 'Area 3';
+    if (/^(A4|DL4|SDL4|P4)$/i.test(c) || /^(DL4|SDL4|P4)$/i.test(up)) return 'Area 4';
+    if (/^(AX|DLL|SDLL|PL|DL5|SDL5|P5)$/i.test(c) || /^(DLL|SDLL|PL|DL5|SDL5|P5)$/i.test(up)) return 'Area lainnya';
+    if (/^(DALAM\s*KANTOR|KANTOR|OFFICE|R|REGULER|P)$/i.test(a) || /^(R|P)$/i.test(c)) return '';
+    return '';
+  }
+  var rawNote = String(firstVal(['catatan', 'note', 'notes', 'keterangan']) || '');
+  var areaMarkerMatch = rawNote.match(/\[\[RHAREA=([^\]]+)\]\]/i);
+  var modeMarkerMatch = rawNote.match(/\[\[RHATT=([^\]]+)\]\]/i);
+  var explicitModeMarkerMatch = rawNote.match(/\[\[RHMODE=([^\]]+)\]\]/i);
+  var markerArea = areaMarkerMatch ? String(areaMarkerMatch[1] || '').trim() : '';
+  var markerAtt = modeMarkerMatch ? String(modeMarkerMatch[1] || '').trim().toUpperCase() : '';
+  var markerMode = explicitModeMarkerMatch ? String(explicitModeMarkerMatch[1] || '').trim().toUpperCase() : '';
+  var rawArea = String(firstVal(['area', 'attendance_area', 'work_area', 'lokasi_area', 'workArea', 'location_area']) || '');
+  var rawCode = String(firstVal(['attendance_code', 'attendanceCode', 'kode_absen', 'kode_kehadiran']) || markerAtt || '');
+  var formArea = mapCodeOrArea(rawArea || markerArea, rawCode);
+  if (!formArea && rawArea && !/dalam\s*kantor|kantor|office|reguler|standby|piket|^[-—]+$/i.test(rawArea)) {
+    var stdMatch = rawArea.match(/Area\s*(1|2|3|4|lainnya|lain|Sekitar)/i);
+    if (stdMatch) formArea = mapCodeOrArea('Area ' + stdMatch[1], '');
+  }
+  var explicitMode = String(firstVal(['attendanceMode', 'attendance_mode', 'mode_kehadiran', 'mode']) || markerMode || '').trim().toUpperCase();
+  var mode = 'REGULER';
+  if (explicitMode === 'STANDBY' || /^SDL/i.test(markerAtt) || /^SDL/i.test(rawCode) || /\bstandby\b/i.test(rawNote)) mode = 'STANDBY';
+  else if (explicitMode === 'PIKET' || /^P(?:IKET|\d|L)?$/i.test(markerAtt) || /^P(?:IKET|[1-4]|L)?$/i.test(rawCode) || /\bpiket\b/i.test(rawNote)) mode = 'PIKET';
+  else if (explicitMode === 'DINAS_LUAR' || explicitMode === 'REGULER') mode = 'REGULER';
+  var outsideFlag = firstBool(['diLuar', 'is_outside', 'outside_location', 'outsideLocation', 'isOutside', 'is_outside_location']);
+  var isOutside = outsideFlag !== null ? outsideFlag : (!!formArea || /^DL/i.test(rawCode) || /^SDL/i.test(rawCode));
+  var officeBranch = String(firstVal(['location_gps_name', 'gps_location_name', 'office_name', 'office_branch', 'officeBranch', 'branch_target', 'cabang_absen', 'office', 'branch_name']) || '').trim();
+  if (/dalam\s*kantor|luar\s*kantor|dinas\s*luar|^[-—]+$/i.test(officeBranch)) officeBranch = '';
+  var areaDisplay = formArea === 'Area lainnya' ? 'Area Lain' : formArea;
+  var locationLabel = isOutside
+    ? (areaDisplay || 'Luar Kantor')
+    : (officeBranch ? ('Dalam Kantor · ' + officeBranch) : 'Dalam Kantor');
+  var modeLabel = mode === 'STANDBY' ? 'Standby' : (mode === 'PIKET' ? 'Piket' : 'Reguler');
+  var cleanNote = rawNote.replace(/\[\[RHAREA=[^\]]+\]\]/gi, '').replace(/\[\[RHATT=[^\]]+\]\]/gi, '').replace(/\[\[RHMODE=[^\]]+\]\]/gi, '').replace(/\s+/g, ' ').trim();
+  return {
+    formArea: formArea,
+    areaDisplay: areaDisplay || (isOutside ? 'Luar Kantor' : 'Dalam Kantor'),
+    mode: mode,
+    modeLabel: modeLabel,
+    isOutside: isOutside,
+    officeBranch: officeBranch,
+    locationLabel: locationLabel,
+    cleanNote: cleanNote,
+    rawCode: rawCode
+  };
+}
+
+function rhFormatManageTimeOffRow(row) {
+  row = row || {};
+  function fmtIsoDate(val) {
+    var s = String(val || '').trim();
+    var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? (m[3] + '/' + m[2] + '/' + m[1]) : (s || '—');
+  }
+  function fmtIsoTime(val) {
+    var s = String(val || '').trim();
+    if (!s) return '—';
+    var direct = s.match(/(?:T|\s)(\d{2}):(\d{2})/);
+    if (direct && !/[Z+-]\d{2}:?\d{2}$/i.test(s)) return direct[1] + ':' + direct[2];
+    var d = new Date(s);
+    if (!Number.isNaN(d.getTime())) {
+      try {
+        return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' }).replace('.', ':');
+      } catch (e) {
+        return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      }
+    }
+    return direct ? (direct[1] + ':' + direct[2]) : '—';
+  }
+  var reqRaw = row.requested_at || row.timestamp || row.created_at || row.submitted_at || '';
+  var reqDate = fmtIsoDate(reqRaw);
+  var reqTime = fmtIsoTime(reqRaw);
+  var reqDateTime = reqTime !== '—' ? (reqDate + ' · ' + reqTime) : reqDate;
+  var policyCode = String(row.kode_cuti || row.leave_code || row.policy_code || row.kode || '').trim();
+  var policyDesc = String(row.keterangan_cuti || row.nama_cuti || row.policy_name || policyCode || 'Time Off').trim();
+  var policyLabel = policyCode && policyDesc.toUpperCase().indexOf(policyCode.toUpperCase()) < 0
+    ? (policyDesc + ' (' + policyCode + ')')
+    : policyDesc;
+  var startDate = fmtIsoDate(row.tanggal_mulai || row.start_date || '');
+  var endDate = fmtIsoDate(row.tanggal_selesai || row.end_date || '');
+  var periodLabel = (startDate !== '—' && endDate !== '—')
+    ? (startDate === endDate ? startDate : (startDate + ' – ' + endDate))
+    : (startDate !== '—' ? startDate : '—');
+  var rawDays = row.total_hari != null && row.total_hari !== '' ? row.total_hari : (row.total_days != null && row.total_days !== '' ? row.total_days : row.durasi_hari);
+  var totalDays = rawDays != null && rawDays !== '' ? String(rawDays) : '—';
+  var jamMulai = String(row.jam_mulai || row.start_time || '').slice(0, 5);
+  var jamSelesai = String(row.jam_selesai || row.end_time || '').slice(0, 5);
+  var durationLabel = totalDays + (jamMulai && jamSelesai ? (' (' + jamMulai + '–' + jamSelesai + ')') : '');
+  var reasonText = String(row.alasan || row.reason || row.keterangan || row.catatan || row.note || '').trim() || '—';
+  var managerStatus = String(row.status_atasan || row.manager_status || '').trim();
+  var hrStatus = String(row.status_hr || row.hr_status || '').trim();
+  var statusLabel = ([managerStatus, hrStatus].filter(Boolean).join(' / ') || String(row.status || row.status_approval || '—')).replace(/_/g, ' ');
+  var managerNote = String(row.catatan_atasan || row.manager_note || row.atasan_note || '').trim() || '—';
+  var hrNote = String(row.catatan_hr || row.hr_note || '').trim() || '—';
+  var delegateLabel = String(row.delegasi_nama || row.delegate_name || row.delegasi_nik || row.delegate_id || '').trim() || '—';
+  var outsideArea = String(row.outside_sick_area || row.area_sakit_luar || row.area || '').trim();
+  var outsideSickLabel = (row.is_outside_sick || outsideArea) ? ('Ya' + (outsideArea ? ' · ' + outsideArea : '')) : 'Tidak';
+  var attachment = String(row.lampiran_url || row.attachment_url || row.lampiran || row.attachment_path || '').trim();
+  return {
+    id: String(row.id || ''),
+    requestedDate: reqDate,
+    requestedTime: reqTime,
+    requestedDateTime: reqDateTime,
+    policyLabel: policyLabel,
+    periodLabel: periodLabel,
+    durationLabel: durationLabel,
+    totalDays: totalDays,
+    reasonText: reasonText,
+    statusLabel: statusLabel,
+    managerStatus: managerStatus ? managerStatus.replace(/_/g, ' ') : '—',
+    hrStatus: hrStatus ? hrStatus.replace(/_/g, ' ') : '—',
+    managerNote: managerNote,
+    hrNote: hrNote,
+    delegateLabel: delegateLabel,
+    outsideSickLabel: outsideSickLabel,
+    attachment: attachment
+  };
+}
+
 function rhApplyWorkRuleRowMutation(employeeAreaRules, nik, areaValue, checked, isAllToggle, standardAreaValues, defaultOptions) {
   var next = Object.assign({}, employeeAreaRules && typeof employeeAreaRules === 'object' ? employeeAreaRules : {});
   var key = String(nik || '').trim();
@@ -4966,10 +5157,14 @@ window.rhBuildFallbackReimbursementBalance = rhBuildFallbackReimbursementBalance
 window.rhBuildPersonalFileExportRows = rhBuildPersonalFileExportRows;
 window.rhBranchKeyPure = rhBranchKeyPure;
 window.rhDefaultSecondaryOfficesForEmployee = rhDefaultSecondaryOfficesForEmployee;
+window.rhFindMapEntryByNik = rhFindMapEntryByNik;
 window.rhResolveEmployeeSecondaryOffices = rhResolveEmployeeSecondaryOffices;
 window.rhApplySecondaryOfficeMutation = rhApplySecondaryOfficeMutation;
 window.rhEvaluateMultiOfficeCheck = rhEvaluateMultiOfficeCheck;
 window.rhEnrichIncentiveExtraTransport = rhEnrichIncentiveExtraTransport;
+window.rhShouldAutoReloadUpdate = rhShouldAutoReloadUpdate;
+window.rhParseAttendanceAdjustmentMeta = rhParseAttendanceAdjustmentMeta;
+window.rhFormatManageTimeOffRow = rhFormatManageTimeOffRow;
 window.rhApplyWorkRuleRowMutation = rhApplyWorkRuleRowMutation;
 
 window.rhWorkRules = {
@@ -5497,7 +5692,32 @@ function setPrepProgress(p, t) {
 
 function registerAppServiceWorker() {
   if (!('serviceWorker' in navigator)) return Promise.resolve(false);
-  return navigator.serviceWorker.register('./sw.js?v=85', { scope: './', updateViaCache: 'none' }).then(function(registration) {
+  if (!window.__rhSwControllerBound) {
+    window.__rhSwControllerBound = true;
+    var hadCtrlOnBind = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadCtrlOnBind) {
+        hadCtrlOnBind = true;
+        return;
+      }
+      if (window.__rhSwReloading || rhIsBusyForAutoUpdate()) return;
+      window.__rhSwReloading = true;
+      rhPerformReleaseReload('sw-update').catch(function () { window.__rhSwReloading = false; });
+    });
+  }
+  return navigator.serviceWorker.register('./sw.js?v=86', { scope: './', updateViaCache: 'none' }).then(function(registration) {
+    if (registration && typeof registration.addEventListener === 'function' && !registration.__rhUpdateBound) {
+      registration.__rhUpdateBound = true;
+      registration.addEventListener('updatefound', function () {
+        var nw = registration.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', function () {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+            try { nw.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
+          }
+        });
+      });
+    }
     // Ask the browser to revalidate sw.js instead of trusting an old HTTP-cache copy.
     try { if (registration && typeof registration.update === 'function') registration.update().catch(function() {}); } catch (e) {}
     // The new worker self-activates; this message also helps older compatible workers.
@@ -5527,6 +5747,9 @@ function runReleaseUpgradeGate() {
     var params = new URL(location.href).searchParams;
     forcedByWorker = !!(params.get('__reh_force_update'));
     rebooted = !!(params.get('__reh_reboot'));
+    if (sessionStorage.getItem('rh_auto_update_target') === RH_HTML_RELEASE) {
+      sessionStorage.removeItem('rh_auto_update_target');
+    }
   } catch (e) {}
   RH_RELEASE_UPGRADE_ACTIVE = forcedByWorker || (!!previous && previous !== RH_HTML_RELEASE);
   try { localStorage.setItem(RH_RELEASE_STORAGE_KEY, RH_HTML_RELEASE); } catch (e) {}
@@ -5545,6 +5768,76 @@ function runReleaseUpgradeGate() {
   // Deliberately preserve auth, IndexedDB media cache, employee summary, and photo data across versions.
   try { if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ type: 'CLIENT_RELEASE', release: RH_HTML_RELEASE }); } catch (e) {}
   return RH_RELEASE_UPGRADE_ACTIVE;
+}
+
+function rhIsBusyForAutoUpdate() {
+  try {
+    if (typeof ATT !== 'undefined' && ATT && ATT.submitting) return true;
+    if (typeof CAM !== 'undefined' && CAM && CAM.run) return true;
+    if (typeof FACESELF !== 'undefined' && FACESELF && FACESELF.run) return true;
+  } catch (e) {}
+  return false;
+}
+
+async function rhPerformReleaseReload(targetRelease) {
+  try { sessionStorage.setItem('rh_auto_update_target', String(targetRelease || RH_HTML_RELEASE)); } catch (e) {}
+  try {
+    if (window.caches && typeof caches.keys === 'function') {
+      var cacheNames = await caches.keys();
+      await Promise.all(cacheNames.filter(function (n) { return /^rehholz-app-shell-/i.test(n); }).map(function (n) { return caches.delete(n); }));
+    }
+  } catch (e) {}
+  try {
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_SHELL_CACHES' });
+    }
+  } catch (e) {}
+  try {
+    var nextUrl = new URL('./', location.href);
+    nextUrl.searchParams.set('__reh_force_update', String(targetRelease || Date.now()));
+    location.replace(nextUrl.toString());
+  } catch (e) {
+    location.reload();
+  }
+}
+
+var RH_LAST_UPDATE_CHECK_AT = 0;
+async function rhCheckForAppUpdate(force) {
+  var now = Date.now();
+  if (!force && RH_LAST_UPDATE_CHECK_AT && (now - RH_LAST_UPDATE_CHECK_AT) < 45000) return false;
+  RH_LAST_UPDATE_CHECK_AT = now;
+  try {
+    if (navigator.serviceWorker && typeof navigator.serviceWorker.getRegistration === 'function') {
+      var reg = await navigator.serviceWorker.getRegistration('./');
+      if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
+    }
+  } catch (e) {}
+  try {
+    var res = await fetch('./index.html?_rhv=' + now, { method: 'GET', cache: 'no-store', credentials: 'same-origin' });
+    if (!res || !res.ok) return false;
+    var text = await res.text();
+    var m = text.match(/<meta[^>]+name=["']reholz-release["'][^>]+content=["']([^"']+)["']/i) ||
+      text.match(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']reholz-release["']/i);
+    var remoteRelease = m && m[1] ? String(m[1]).trim() : '';
+    var lastAutoTarget = '';
+    try { lastAutoTarget = sessionStorage.getItem('rh_auto_update_target') || ''; } catch (e) {}
+    if (rhShouldAutoReloadUpdate(RH_HTML_RELEASE, remoteRelease, lastAutoTarget, rhIsBusyForAutoUpdate())) {
+      setSplash('Memperbarui ke versi terbaru (' + remoteRelease + ')…');
+      await rhPerformReleaseReload(remoteRelease);
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+window.rhCheckForAppUpdate = rhCheckForAppUpdate;
+if (typeof document !== 'undefined' && !window.__rhAutoUpdateHooksBound) {
+  window.__rhAutoUpdateHooksBound = true;
+  setTimeout(function () { rhCheckForAppUpdate(false); }, 3500);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') rhCheckForAppUpdate(false);
+  });
+  window.addEventListener('online', function () { rhCheckForAppUpdate(false); });
+  setInterval(function () { rhCheckForAppUpdate(false); }, 300000);
 }
 
 var PREP_CACHE_KEY = 'reh_pres_assets_ready_' + RH_HTML_RELEASE;
@@ -7000,6 +7293,27 @@ function branchKey(value) {
   return String(value == null ? '' : value).trim().normalize('NFKC').replace(/\s+/g, ' ').toLocaleLowerCase('id-ID');
 }
 
+function rhIsActiveOfficeRow(row) {
+  if (!row || typeof row !== 'object') return false;
+  if (row.aktif === false || row.is_active === false || row.active === false) return false;
+  var rawStatus = String(row.status == null ? '' : row.status).trim().toUpperCase();
+  if (!rawStatus) return true;
+  return rawStatus === 'AKTIF' || rawStatus === 'ACTIVE' || rawStatus === 'TRUE' || rawStatus === '1';
+}
+
+function rhExtractOfficeList(response) {
+  if (Array.isArray(response)) return response;
+  if (!response || typeof response !== 'object') return null;
+  if (Array.isArray(response.list)) return response.list;
+  if (Array.isArray(response.rows)) return response.rows;
+  if (response.data) {
+    if (Array.isArray(response.data)) return response.data;
+    if (Array.isArray(response.data.list)) return response.data.list;
+    if (Array.isArray(response.data.rows)) return response.data.rows;
+  }
+  return null;
+}
+
 function officeRecordForBranch(row, branch) {
   if (!row || !branch || branchKey(row.branch) !== branchKey(branch)) return null;
   var rawLat = row.latitude, rawLon = row.longitude;
@@ -7008,8 +7322,7 @@ function officeRecordForBranch(row, branch) {
   var lat = Number(rawLat), lon = Number(rawLon);
   var radius = Number(rawRadius);
   var maxAccuracy = Number(row.maxAccuracy != null ? row.maxAccuracy : (row.max_accuracy_m != null ? row.max_accuracy_m : row.maxAccuracyM));
-  var status = String(row.status || 'AKTIF').trim().toUpperCase();
-  if (status !== 'AKTIF' || !isFinite(lat) || !isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180 || !isFinite(radius) || radius <= 0) return null;
+  if (!rhIsActiveOfficeRow(row) || !isFinite(lat) || !isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180 || !isFinite(radius) || radius <= 0) return null;
   if (!isFinite(maxAccuracy) || maxAccuracy <= 0) maxAccuracy = 100;
   return Object.assign({}, row, { branch: String(row.branch).trim(), latitude: lat, longitude: lon, radius: radius, maxAccuracy: maxAccuracy, status: 'AKTIF' });
 }
@@ -7023,8 +7336,11 @@ async function resolveOfficeForBranch(profile, bootstrapOffice, forceListRefresh
   }
   if (branch) {
     try {
-      var response = await api('getLokasiKantor', [], 20000);
-      var list = response && (response.list || response.data && response.data.list);
+      if (forceListRefresh && typeof rhReadInvalidateByFn === 'function') rhReadInvalidateByFn(/^get_lokasi_kantor$/i);
+      var response = forceListRefresh
+        ? await rpcUncached('get_lokasi_kantor', { p_token: getToken() }, 20000)
+        : await api('getLokasiKantor', [], 20000);
+      var list = rhExtractOfficeList(response);
       if (Array.isArray(list)) {
         for (var i = 0; i < list.length; i++) {
           selected = officeRecordForBranch(list[i], branch);
@@ -7048,14 +7364,15 @@ async function resolveSecondaryOfficesForUser(profile, primaryOffice, forceListR
   var availableBranches = [];
   var officeList = [];
   try {
+    if (forceListRefresh && typeof rhReadInvalidateByFn === 'function') rhReadInvalidateByFn(/^get_lokasi_kantor$/i);
     var response = forceListRefresh
-      ? await api('getLokasiKantor', [], 20000)
+      ? await rpcUncached('get_lokasi_kantor', { p_token: getToken() }, 20000)
       : await api('getLokasiKantor', [], 20000);
-    var rawList = response && (response.list || response.data && response.data.list);
+    var rawList = rhExtractOfficeList(response);
     if (Array.isArray(rawList)) {
       officeList = rawList;
       rawList.forEach(function (row) {
-        if (row && row.branch && String(row.status || 'AKTIF').toUpperCase() === 'AKTIF') {
+        if (row && row.branch && rhIsActiveOfficeRow(row)) {
           availableBranches.push(String(row.branch).trim());
         }
       });
@@ -7102,7 +7419,7 @@ async function refreshAttendanceContext(forceOfficeList) {
   var currentRole = String(S.user.role || '').toUpperCase();
   S.approver = currentRole === 'ADMIN' || currentRole === 'SUPERADMIN' || (currentRole === 'KARYAWAN' && bootstrap.hasSubordinates === true);
   S.pendingTotal = currentRole === 'ADMIN' ? 0 : (bootstrap.pendingTotal || 0);
-  await rhLoadWorkRules(false).catch(function () {});
+  await rhLoadWorkRules(true).catch(function () {});
   S.office = await resolveOfficeForBranch(bootstrap.profile, bootstrap.office, !!forceOfficeList);
   var secRes = await resolveSecondaryOfficesForUser(bootstrap.profile, S.office, !!forceOfficeList);
   S.secondaryOffices = secRes.secondaryOffices;
@@ -7258,7 +7575,7 @@ function loadBootstrap(options) {
     S.user.employee = b.profile;
     S.user.role = b.profile.role || S.user.role;
     DATA.faceVer[S.user.nik] = b.profile.facePhotoVer || 0;
-    await rhLoadWorkRules(false).catch(function() {});
+    await rhLoadWorkRules(true).catch(function() {});
     S.office = await resolveOfficeForBranch(b.profile, b.office, false);
     var bootSec = await resolveSecondaryOfficesForUser(b.profile, S.office, false);
     S.secondaryOffices = bootSec.secondaryOffices;
@@ -8597,6 +8914,11 @@ async function submitAttendance() {
       ? (ATT.type === 'MASUK' ? 'Clock In berhasil' : 'Clock Out berhasil')
       : 'Pengajuan berhasil dikirim';
     var completionMessage = String(res.message || 'Pengajuan presensi berhasil dikirim.');
+    if (chkNow && chkNow.matchedSecondary && !ATT.outside && /^PENDING_/i.test(String(statusApproval || ''))) {
+      var diagNote = ' Catatan: Home Base Kedua (' + String((chkNow.office && chkNow.office.branch) || 'lokasi kedua') + ') terverifikasi di aplikasi tanpa konfirmasi area; status menunggu persetujuan berasal dari validasi RPC server submit_attendance_with_photo.';
+      completionMessage += diagNote;
+      toast('Home Base Kedua terverifikasi di aplikasi, namun server masih menandai perlu persetujuan.');
+    }
     $('doneMsg').textContent = completionMessage;
     $('doneMsg').dataset.baseMsg = completionMessage;
     rhPaintEvidenceStatus(evidenceUpload);
@@ -13859,7 +14181,11 @@ function downloadAppHtml() {
           try {
             var saveRes = await window.rhWorkRules.save(workRulesUI.draft);
             workRulesUI.draft = cloneRules(saveRes.rules);
-            rkToast(saveRes.remoteSynced ? 'Aturan, area & lokasi Home Base tersimpan ke server.' : 'Aturan, area & lokasi Home Base tersimpan pada perangkat ini.');
+            if (saveRes.remoteSynced) {
+              rkToast('Aturan, area & lokasi Home Base tersimpan ke server.');
+            } else {
+              rkToast('PERHATIAN: Tersimpan lokal saja — gagal sinkron ke server' + (saveRes.remoteMessage ? ' (' + saveRes.remoteMessage + ')' : '') + '. Pastikan Anda login sebagai Superadmin.');
+            }
           } catch (e) {
             rkToast('Gagal menyimpan aturan: ' + (e && e.message || e));
           } finally {
@@ -14003,7 +14329,7 @@ function downloadAppHtml() {
 
   /* ---------------- Manajemen Data Administrasi ---------------- */
   var _manageNow = new Date();
-  var adminManageUI = { employees: null, nik: '', tab: 'attendance', month: _manageNow.getFullYear() + '-' + String(_manageNow.getMonth() + 1).padStart(2, '0'), loading: false, loadSerial: 0, historyRows: [] };
+  var adminManageUI = { employees: null, nik: '', tab: 'attendance', month: _manageNow.getFullYear() + '-' + String(_manageNow.getMonth() + 1).padStart(2, '0'), loading: false, loadSerial: 0, historyRows: [], timeoffRows: [] };
   function manageDate(value) {
     var s = String(value || '').trim();
     var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -14017,6 +14343,79 @@ function downloadAppHtml() {
   function manageDeleteButton(kind, id) {
     if (desktopRole() !== 'SUPERADMIN') return '';
     return '<button type="button" class="rk-manage-delete" data-rk-manage-delete="' + escH(kind) + '" data-rk-manage-id="' + escH(id) + '">Hapus</button>';
+  }
+  function closeManageTimeOffModal() {
+    var shade = document.getElementById('rkManageTimeOffShade');
+    if (shade) { shade.classList.remove('on'); shade.dataset.requestId = ''; }
+  }
+  function openManageTimeOffModal(id) {
+    var targetId = String(id || '');
+    var row = (adminManageUI.timeoffRows || []).find(function (r) { return String(r.id || '') === targetId; });
+    if (!row) { rkToast('Detail pengajuan Time Off tidak ditemukan.'); return; }
+    var info = rhFormatManageTimeOffRow(row);
+    var shade = document.getElementById('rkManageTimeOffShade');
+    if (!shade) {
+      shade = document.createElement('div');
+      shade.id = 'rkManageTimeOffShade';
+      shade.className = 'rk-manage-modal-shade';
+      shade.innerHTML = '<section id="rkManageTimeOffModal" class="rk-manage-modal" role="dialog" aria-modal="true" aria-labelledby="rkManageTimeOffTitle">' +
+        '<button type="button" class="rk-manage-modal-close" data-rk-manage-timeoff-close="1" aria-label="Tutup">×</button>' +
+        '<div id="rkManageTimeOffBody"></div>' +
+        '</section>';
+      shade.addEventListener('click', function (ev) {
+        if (ev.target === shade || (ev.target.closest && ev.target.closest('[data-rk-manage-timeoff-close]'))) {
+          closeManageTimeOffModal();
+          return;
+        }
+        var modalDel = ev.target.closest ? ev.target.closest('[data-rk-manage-modal-delete]') : null;
+        if (modalDel) {
+          var delId = modalDel.getAttribute('data-rk-manage-modal-delete') || '';
+          adminManageDelete('timeoff', delId).then(function (ok) {
+            if (ok) closeManageTimeOffModal();
+          });
+        }
+      });
+      document.body.appendChild(shade);
+      if (!window.__rhManageTimeOffEscBound) {
+        window.__rhManageTimeOffEscBound = true;
+        document.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Escape') {
+            var activeShade = document.getElementById('rkManageTimeOffShade');
+            if (activeShade && activeShade.classList.contains('on')) closeManageTimeOffModal();
+          }
+        });
+      }
+    }
+    var empOpt = (adminManageUI.employees || []).find(function (x) { return String(x.nik || '').trim() === String(adminManageUI.nik || '').trim(); });
+    var empName = empOpt ? ((empOpt.nama || empOpt.nik) + ' (' + empOpt.nik + ')') : adminManageUI.nik;
+    var attachHtml = info.attachment
+      ? '<a href="' + escH(info.attachment) + '" target="_blank" rel="noopener" style="color:#007850;font-weight:700;text-decoration:underline">Lihat Lampiran</a>'
+      : '—';
+    var deleteFoot = desktopRole() === 'SUPERADMIN'
+      ? '<button type="button" class="rk-manage-delete" data-rk-manage-modal-delete="' + escH(info.id) + '">Hapus Pengajuan Ini</button>'
+      : '';
+    var body = document.getElementById('rkManageTimeOffBody');
+    if (body) {
+      body.innerHTML = '<h3 id="rkManageTimeOffTitle">Detail Pengajuan Time Off</h3>' +
+        '<p class="rk-manage-modal-sub">' + escH(empName) + ' · ID #' + escH(info.id || '—') + '</p>' +
+        '<dl class="rk-manage-dl">' +
+        '<div><dt>Waktu Pengajuan</dt><dd>' + escH(info.requestedDateTime) + '</dd></div>' +
+        '<div><dt>Jenis Cuti / Izin</dt><dd>' + escH(info.policyLabel) + '</dd></div>' +
+        '<div><dt>Periode</dt><dd>' + escH(info.periodLabel) + '</dd></div>' +
+        '<div><dt>Durasi</dt><dd>' + escH(info.durationLabel) + '</dd></div>' +
+        '<div><dt>Status Atasan</dt><dd>' + escH(info.managerStatus) + '</dd></div>' +
+        '<div><dt>Status HR</dt><dd>' + escH(info.hrStatus) + '</dd></div>' +
+        '<div><dt>Delegasi Pekerjaan</dt><dd>' + escH(info.delegateLabel) + '</dd></div>' +
+        '<div><dt>Sakit di Luar Kota / Area</dt><dd>' + escH(info.outsideSickLabel) + '</dd></div>' +
+        '<div><dt>Lampiran</dt><dd>' + attachHtml + '</dd></div>' +
+        '<div><dt>Ringkasan Status</dt><dd>' + escH(info.statusLabel) + '</dd></div>' +
+        '</dl>' +
+        '<div class="rk-manage-reason-box"><b>Alasan Pengajuan</b><p>' + escH(info.reasonText) + '</p></div>' +
+        '<div class="rk-manage-reason-box"><b>Catatan Atasan & HR</b><p>Atasan: ' + escH(info.managerNote) + '\nHR: ' + escH(info.hrNote) + '</p></div>' +
+        '<div class="rk-manage-modal-foot"><button type="button" class="rk-btn ghost" data-rk-manage-timeoff-close="1">Tutup</button>' + deleteFoot + '</div>';
+    }
+    shade.dataset.requestId = info.id;
+    shade.classList.add('on');
   }
   function renderAdminManagementPage() {
     var root = document.getElementById('rkp-manage');
@@ -14063,26 +14462,19 @@ function downloadAppHtml() {
           var form = document.getElementById('rkAttendanceAdjustForm');
           var rowId = pick.getAttribute('data-id') || '';
           var rowObj = (adminManageUI.historyRows || []).find(function (r) { return String(r.id || '') === String(rowId); }) || {};
-          var rawNote = String(rowObj.catatan || '');
-          var areaMatch = rawNote.match(/\[\[RHAREA=([^\]]+)\]\]/i);
-          var modeMatch = rawNote.match(/\[\[RHATT=([^\]]+)\]\]/i);
-          var parsedArea = rowObj.area || (areaMatch ? areaMatch[1].trim() : '');
-          var parsedMode = (rowObj.attendanceMode || rowObj.attendance_mode || (modeMatch ? modeMatch[1].trim() : '') || 'REGULER').toUpperCase();
-          if (['REGULER', 'PIKET', 'STANDBY'].indexOf(parsedMode) < 0) parsedMode = 'REGULER';
-          var parsedOutside = rowObj.diLuar != null ? !!rowObj.diLuar : (rowObj.is_outside != null ? !!rowObj.is_outside : !!parsedArea);
+          var meta = rowObj._meta || rhParseAttendanceAdjustmentMeta(rowObj);
           var parsedStatus = String(rowObj.statusApproval || rowObj.status_approval || '').toUpperCase();
-          var cleanNote = rawNote.replace(/\[\[RHAREA=[^\]]+\]\]/gi, '').replace(/\[\[RHATT=[^\]]+\]\]/gi, '').trim();
           if (form) {
             document.getElementById('rkAdjustAction').value = 'UPDATE';
             document.getElementById('rkAdjustAttendanceId').value = rowId;
             document.getElementById('rkAdjustDate').value = pick.getAttribute('data-date') || '';
             document.getElementById('rkAdjustType').value = pick.getAttribute('data-type') || 'MASUK';
             document.getElementById('rkAdjustTime').value = (pick.getAttribute('data-time') || '').slice(0, 5);
-            if (document.getElementById('rkAdjustArea')) document.getElementById('rkAdjustArea').value = parsedArea;
-            if (document.getElementById('rkAdjustOutside')) document.getElementById('rkAdjustOutside').value = parsedOutside ? 'LUAR_KANTOR' : 'DALAM_KANTOR';
-            if (document.getElementById('rkAdjustMode')) document.getElementById('rkAdjustMode').value = parsedMode;
+            if (document.getElementById('rkAdjustArea')) document.getElementById('rkAdjustArea').value = meta.formArea || '';
+            if (document.getElementById('rkAdjustOutside')) document.getElementById('rkAdjustOutside').value = meta.isOutside ? 'LUAR_KANTOR' : 'DALAM_KANTOR';
+            if (document.getElementById('rkAdjustMode')) document.getElementById('rkAdjustMode').value = meta.mode || 'REGULER';
             if (document.getElementById('rkAdjustStatus')) document.getElementById('rkAdjustStatus').value = ['VALID', 'PENDING_ATASAN', 'PENDING_HR', 'DITOLAK'].indexOf(parsedStatus) >= 0 ? parsedStatus : '';
-            if (document.getElementById('rkAdjustNote')) document.getElementById('rkAdjustNote').value = cleanNote;
+            if (document.getElementById('rkAdjustNote')) document.getElementById('rkAdjustNote').value = meta.cleanNote || '';
             document.getElementById('rkAdjustReason').focus();
             form.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }
@@ -14094,6 +14486,17 @@ function downloadAppHtml() {
         if (del) {
           ev.preventDefault();
           await adminManageDelete(del.getAttribute('data-rk-manage-delete'), del.getAttribute('data-rk-manage-id'));
+          return;
+        }
+        var detailBtn = ev.target.closest ? ev.target.closest('[data-rk-manage-timeoff-detail]') : null;
+        if (detailBtn) {
+          ev.preventDefault();
+          openManageTimeOffModal(detailBtn.getAttribute('data-rk-manage-timeoff-detail'));
+          return;
+        }
+        var timeoffRow = ev.target.closest ? ev.target.closest('tr[data-rk-manage-timeoff-id]') : null;
+        if (timeoffRow && !(ev.target.closest && ev.target.closest('button, a'))) {
+          openManageTimeOffModal(timeoffRow.getAttribute('data-rk-manage-timeoff-id'));
           return;
         }
         var today = ev.target.closest ? ev.target.closest('[data-rk-manage-delete-today]') : null;
@@ -14138,13 +14541,86 @@ function downloadAppHtml() {
         var parts = String(adminManageUI.month || '').split('-');
         var year = Number(parts[0]) || new Date().getFullYear();
         var month = Number(parts[1]) || (new Date().getMonth() + 1);
-        var result = await api('adminGetHistory', [nik, year, month], 30000);
+        var lastDay = new Date(year, month, 0).getDate();
+        var monthStart = String(year) + '-' + String(month).padStart(2, '0') + '-01';
+        var monthEnd = String(year) + '-' + String(month).padStart(2, '0') + '-' + String(lastDay).padStart(2, '0');
+        var enrichCalls = [
+          api('hrGetEmployeeHistory', [nik, year, month], 25000),
+          typeof window.rhRpc === 'function' ? window.rhRpc('hr_get_attendance_monitoring', { p_start_date: monthStart, p_end_date: monthEnd }, 30000) : Promise.resolve(null),
+          typeof window.rhRpc === 'function' ? window.rhRpc('hr_get_attendance_summary', { p_start_date: monthStart, p_end_date: monthEnd }, 30000) : Promise.resolve(null)
+        ];
+        var primaryPromise = api('adminGetHistory', [nik, year, month], 30000);
+        var settled = await Promise.allSettled([primaryPromise].concat(enrichCalls));
+        if (settled[0].status !== 'fulfilled') throw settled[0].reason;
+        var result = settled[0].value;
         rows = result && Array.isArray(result.records) ? result.records : [];
+        var enrichById = Object.create(null);
+        var enrichByKey = Object.create(null);
+        var enrichByDay = Object.create(null);
+        var targetNikKey = nik.trim().toUpperCase();
+        var collectEnrichList = function (payload) {
+          if (!payload) return [];
+          if (Array.isArray(payload)) return payload;
+          return payload.records || payload.rows || payload.list || (payload.data && (payload.data.records || payload.data.rows || payload.data.list)) || [];
+        };
+        var registerEnrichRow = function (er) {
+          if (!er || typeof er !== 'object') return;
+          var erNik = String(er.nik || er.employee_id || er.employeeId || '').trim().toUpperCase();
+          if (erNik && erNik !== targetNikKey) return;
+          var erId = String(er.id || er.attendance_id || er.absensi_id || '').trim();
+          var erDate = String(er.tanggal || er.date || er.work_date || '').slice(0, 10);
+          var erType = String(er.tipe || er.type || er.clock_type || '').trim().toUpperCase();
+          var erTime = String(er.jam || er.time || '').slice(0, 5);
+          if (erId && !enrichById[erId]) enrichById[erId] = Object.assign({}, er);
+          if (erDate && erType) {
+            if (erTime && !enrichByKey[erDate + '|' + erType + '|' + erTime]) enrichByKey[erDate + '|' + erType + '|' + erTime] = er;
+            if (!enrichByKey[erDate + '|' + erType]) enrichByKey[erDate + '|' + erType] = er;
+          }
+          if (erDate) {
+            enrichByDay[erDate] = Object.assign(enrichByDay[erDate] || {}, er);
+            var inId = String(er.clock_in_id || er.in_id || '').trim();
+            if (inId) enrichById[inId] = Object.assign({}, er, {
+              tipe: 'MASUK',
+              area: er.clock_in_area != null ? er.clock_in_area : er.area,
+              outside_location: er.clock_in_outside != null ? er.clock_in_outside : er.outside_location,
+              attendance_code: er.clock_in_code != null ? er.clock_in_code : er.attendance_code,
+              attendance_mode: er.clock_in_mode != null ? er.clock_in_mode : er.attendance_mode,
+              location_gps_name: er.clock_in_gps_name || er.location_gps_name || er.gps_location_name || er.office_branch || er.branch_target,
+              catatan: er.clock_in_note || er.catatan || er.note
+            });
+            var outId = String(er.clock_out_id || er.out_id || '').trim();
+            if (outId) enrichById[outId] = Object.assign({}, er, {
+              tipe: 'PULANG',
+              area: er.clock_out_area != null ? er.clock_out_area : er.area,
+              outside_location: er.clock_out_outside != null ? er.clock_out_outside : er.outside_location,
+              attendance_code: er.clock_out_code != null ? er.clock_out_code : er.attendance_code,
+              attendance_mode: er.clock_out_mode != null ? er.clock_out_mode : er.attendance_mode,
+              location_gps_name: er.clock_out_gps_name || er.location_gps_name || er.gps_location_name || er.office_branch || er.branch_target,
+              catatan: er.clock_out_note || er.catatan || er.note
+            });
+          }
+        };
+        [1, 2, 3].forEach(function (idx) {
+          if (settled[idx].status === 'fulfilled') collectEnrichList(settled[idx].value).forEach(registerEnrichRow);
+        });
+        rows = rows.map(function (row) {
+          var id = String(row.id || '').trim();
+          var d = String(row.tanggal || '').slice(0, 10);
+          var typ = String(row.tipe || 'MASUK').trim().toUpperCase();
+          var tm = String(row.jam || '').slice(0, 5);
+          var match = (id && enrichById[id]) ||
+            (d && typ && tm && enrichByKey[d + '|' + typ + '|' + tm]) ||
+            (d && typ && enrichByKey[d + '|' + typ]) ||
+            (d && enrichByDay[d]) ||
+            null;
+          return Object.assign({}, row, { _meta: rhParseAttendanceAdjustmentMeta(row, match) });
+        });
         adminManageUI.historyRows = rows;
         title = (adminManageUI.tab === 'adjustment' ? 'Penyesuaian Data · ' : 'Presensi · ') + rows.length + ' catatan';
       } else if (adminManageUI.tab === 'timeoff') {
         var timeoff = await api('adminGetTimeOffRecords', [nik], 30000);
         rows = timeoff && Array.isArray(timeoff.records) ? timeoff.records : [];
+        adminManageUI.timeoffRows = rows;
         title = 'Time Off · ' + rows.length + ' pengajuan';
       } else {
         var reimbursement = await api('adminGetReimbursementRecords', [nik], 30000);
@@ -14183,13 +14659,8 @@ function downloadAppHtml() {
             var typ = String(row.tipe || 'MASUK').toUpperCase();
             var tm = String(row.jam || '').slice(0, 5);
             var st = row.statusApproval || row.status_approval || '—';
-            var rawNote = String(row.catatan || '');
-            var areaM = rawNote.match(/\[\[RHAREA=([^\]]+)\]\]/i);
-            var modeM = rawNote.match(/\[\[RHATT=([^\]]+)\]\]/i);
-            var rowArea = row.area || (areaM ? areaM[1].trim() : '') || (row.diLuar ? 'Luar Kantor' : 'Dalam Kantor');
-            var rowMode = row.attendanceMode || row.attendance_mode || (modeM ? modeM[1].trim() : 'REGULER');
-            var cleanN = rawNote.replace(/\[\[RHAREA=[^\]]+\]\]/gi, '').replace(/\[\[RHATT=[^\]]+\]\]/gi, '').trim();
-            html += '<tr><td>' + escH(manageDate(d)) + '</td><td>' + escH(tm) + '</td><td>' + escH(typ === 'MASUK' ? 'Clock In' : 'Clock Out') + '</td><td>' + escH(rowArea) + '<small style="display:block;color:#6E8275">' + escH(rowMode) + '</small></td><td>' + escH(String(st).replace(/_/g, ' ')) + '</td><td>' + escH(cleanN || '—') + '</td><td><button type="button" class="rk-manage-pick" data-rk-adjust-pick="1" data-id="' + escH(id) + '" data-date="' + escH(d) + '" data-type="' + escH(typ) + '" data-time="' + escH(tm) + '">Pilih</button></td></tr>';
+            var meta = row._meta || rhParseAttendanceAdjustmentMeta(row);
+            html += '<tr><td>' + escH(manageDate(d)) + '</td><td>' + escH(tm) + '</td><td>' + escH(typ === 'MASUK' ? 'Clock In' : 'Clock Out') + '</td><td><b>' + escH(meta.locationLabel) + '</b><small class="rk-manage-subline">' + escH(meta.modeLabel) + '</small></td><td>' + escH(String(st).replace(/_/g, ' ')) + '</td><td>' + escH(meta.cleanNote || '—') + '</td><td><button type="button" class="rk-manage-pick" data-rk-adjust-pick="1" data-id="' + escH(id) + '" data-date="' + escH(d) + '" data-type="' + escH(typ) + '" data-time="' + escH(tm) + '">Pilih</button></td></tr>';
           });
           html += '</tbody></table></div>';
         }
@@ -14214,17 +14685,25 @@ function downloadAppHtml() {
       if (!rows.length) {
         html += '<div class="rk-empty">Tidak ada data pada kategori ini.</div>';
       } else if (adminManageUI.tab === 'attendance') {
-        html += '<div class="rk-manage-table-wrap"><table class="rk-manage-table"><thead><tr><th>Tanggal</th><th>Waktu</th><th>Jenis</th><th>Status</th><th>Aksi</th></tr></thead><tbody>';
+        html += '<div class="rk-manage-table-wrap"><table class="rk-manage-table"><thead><tr><th>Tanggal</th><th>Waktu</th><th>Jenis</th><th>Lokasi / Mode</th><th>Status</th><th>Aksi</th></tr></thead><tbody>';
         rows.forEach(function (row) {
           var status = row.statusApproval || row.status_approval || row.status || '—';
-          html += '<tr><td>' + escH(manageDate(row.tanggal)) + '</td><td>' + escH(String(row.jam || '').slice(0,5) || '—') + '</td><td>' + escH(row.tipe === 'MASUK' ? 'Clock In' : (row.tipe === 'PULANG' ? 'Clock Out' : row.tipe || '—')) + '</td><td>' + escH(String(status).replace(/_/g, ' ')) + '</td><td>' + manageDeleteButton('attendance', row.id) + '</td></tr>';
+          var meta = row._meta || rhParseAttendanceAdjustmentMeta(row);
+          html += '<tr><td>' + escH(manageDate(row.tanggal)) + '</td><td>' + escH(String(row.jam || '').slice(0,5) || '—') + '</td><td>' + escH(row.tipe === 'MASUK' ? 'Clock In' : (row.tipe === 'PULANG' ? 'Clock Out' : row.tipe || '—')) + '</td><td><b>' + escH(meta.locationLabel) + '</b><small class="rk-manage-subline">' + escH(meta.modeLabel) + '</small></td><td>' + escH(String(status).replace(/_/g, ' ')) + '</td><td>' + manageDeleteButton('attendance', row.id) + '</td></tr>';
         });
         html += '</tbody></table></div>';
       } else if (adminManageUI.tab === 'timeoff') {
-        html += '<div class="rk-manage-table-wrap"><table class="rk-manage-table"><thead><tr><th>Tanggal pengajuan</th><th>Jenis</th><th>Periode</th><th>Hari</th><th>Status</th><th>Aksi</th></tr></thead><tbody>';
+        html += '<div class="rk-manage-table-wrap"><table class="rk-manage-table"><thead><tr><th>Waktu Pengajuan</th><th>Jenis & Alasan</th><th>Periode</th><th>Hari</th><th>Status</th><th>Aksi</th></tr></thead><tbody>';
         rows.forEach(function (row) {
-          var status = [row.status_atasan, row.status_hr].filter(Boolean).join(' / ') || '—';
-          html += '<tr><td>' + escH(manageDate(row.requested_at || row.timestamp)) + '</td><td>' + escH(row.keterangan_cuti || row.kode_cuti || 'Time Off') + '</td><td>' + escH(manageDate(row.tanggal_mulai)) + ' – ' + escH(manageDate(row.tanggal_selesai)) + '</td><td>' + escH(row.total_hari == null ? '—' : row.total_hari) + '</td><td>' + escH(status.replace(/_/g, ' ')) + '</td><td>' + manageDeleteButton('timeoff', row.id) + '</td></tr>';
+          var info = rhFormatManageTimeOffRow(row);
+          html += '<tr class="rk-manage-row-click" data-rk-manage-timeoff-id="' + escH(info.id) + '">' +
+            '<td><b>' + escH(info.requestedDate) + '</b><small class="rk-manage-subline">' + escH(info.requestedTime) + (info.id ? ' · #' + escH(info.id) : '') + '</small></td>' +
+            '<td><b>' + escH(info.policyLabel) + '</b><span class="rk-manage-reason-clip" title="' + escH(info.reasonText) + '">' + escH(info.reasonText) + '</span></td>' +
+            '<td>' + escH(info.periodLabel) + '</td>' +
+            '<td>' + escH(info.durationLabel) + '</td>' +
+            '<td>' + escH(info.statusLabel) + '</td>' +
+            '<td><div class="rk-manage-actions"><button type="button" class="rk-manage-detail-btn" data-rk-manage-timeoff-detail="' + escH(info.id) + '">Detail</button>' + manageDeleteButton('timeoff', info.id) + '</div></td>' +
+            '</tr>';
         });
         html += '</tbody></table></div>';
       } else {
@@ -14314,11 +14793,11 @@ function downloadAppHtml() {
   }
 
   async function adminManageDelete(kind, id) {
-    if (desktopRole() !== 'SUPERADMIN') { rkToast('Hanya Superadmin yang dapat menghapus data.'); return; }
+    if (desktopRole() !== 'SUPERADMIN') { rkToast('Hanya Superadmin yang dapat menghapus data.'); return false; }
     id = String(id || '');
-    if (!id) { rkToast('ID data tidak tersedia.'); return; }
+    if (!id) { rkToast('ID data tidak tersedia.'); return false; }
     var label = kind === 'attendance' ? 'catatan presensi' : (kind === 'timeoff' ? 'pengajuan Time Off' : 'pengajuan Reimbursement');
-    if (!confirm('Hapus ' + label + ' ini? Tindakan ini tidak dapat dibatalkan.')) return;
+    if (!confirm('Hapus ' + label + ' ini? Tindakan ini tidak dapat dibatalkan.')) return false;
     var fn = kind === 'attendance' ? 'adminDeleteRecord' : (kind === 'timeoff' ? 'adminDeleteTimeOff' : 'adminDeleteReimbursement');
     try {
       var result = await api(fn, [id], 45000);
@@ -14326,7 +14805,8 @@ function downloadAppHtml() {
       if (kind === 'reimbursement' && result && result.attachmentCleanupOk === false) msg += ' Catatan terhapus, tetapi lampiran Storage belum berhasil dibersihkan.';
       rkToast(msg);
       await loadAdminManageRecords();
-    } catch (e) { rkToast('Penghapusan gagal: ' + (e && e.message || e)); }
+      return true;
+    } catch (e) { rkToast('Penghapusan gagal: ' + (e && e.message || e)); return false; }
   }
   async function adminManageDeleteToday() {
     if (desktopRole() !== 'SUPERADMIN') { rkToast('Hanya Superadmin yang dapat menghapus presensi.'); return; }
@@ -19511,7 +19991,8 @@ function renderIncentiveFormulaPage(){
     var restore=function(){document.body.classList.remove('rh-print-standalone');document.title=oldTitle;var s=document.getElementById('rhStandalonePrintCss');if(s)s.remove();var h=document.getElementById('rhStandalonePrintHost');if(h)h.remove();window.removeEventListener('afterprint',restore);};
     window.addEventListener('afterprint',restore);setTimeout(function(){try{window.print();}catch(e){restore();rkToast('Gagal membuka cetak: '+(e&&e.message||e));}},160);
   }
-  function rhPrintInIsolatedFrame(title,html,css){
+  function rhPrintInIsolatedFrame(title,html,css,options){
+    options=options||{};
     var old=document.getElementById('rhIsolatedPrintFrame');if(old)old.remove();
     var frame=document.createElement('iframe');frame.id='rhIsolatedPrintFrame';
     frame.setAttribute('title','Dokumen cetak '+String(title||'Reimbursement'));
@@ -19521,17 +20002,20 @@ function renderIncentiveFormulaPage(){
     var cleanup=function(){try{frame.contentWindow.onafterprint=null;}catch(e){}if(frame.parentNode)frame.parentNode.removeChild(frame);};
     try{
       var doc=frame.contentDocument||frame.contentWindow.document;
+      var bodyClassAttr=options.bodyClass?' class="'+String(options.bodyClass).replace(/[^a-zA-Z0-9 _-]/g,'')+'"':'';
       doc.open();
-      doc.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><base href="'+String(document.baseURI||location.href).replace(/"/g,'&quot;')+'"><title>'+String(title||'Dokumen').replace(/[&<>]/g,'')+'</title><style>'+css+'</style></head><body>'+html+'</body></html>');
+      doc.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><base href="'+String(document.baseURI||location.href).replace(/"/g,'&quot;')+'"><title>'+String(title||'Dokumen').replace(/[&<>]/g,'')+'</title><style>'+css+'</style></head><body'+bodyClassAttr+'>'+html+'</body></html>');
       doc.close();
       frame.contentWindow.onafterprint=cleanup;
       var doPrint=function(){
         try{
           var images=Array.prototype.slice.call(doc.images||[]);
-          Promise.all(images.map(function(img){
+          var waitImages=Promise.all(images.map(function(img){
             if(img.complete)return Promise.resolve();
             return new Promise(function(resolve){var done=function(){resolve();};img.addEventListener('load',done,{once:true});img.addEventListener('error',done,{once:true});setTimeout(done,1800);});
-          })).then(function(){
+          }));
+          var waitFonts=(doc.fonts&&doc.fonts.ready)?Promise.race([doc.fonts.ready.catch(function(){}),new Promise(function(resolve){setTimeout(resolve,1200);})]):Promise.resolve();
+          Promise.all([waitImages,waitFonts]).then(function(){
             try{frame.contentWindow.focus();frame.contentWindow.print();}
             catch(e){cleanup();rkToast('Gagal membuka cetak: '+(e&&e.message||e));}
           });
@@ -19566,8 +20050,8 @@ function renderIncentiveFormulaPage(){
     '<div class="bkk-sign-head"><div>Pembukuan</div><div>Diperiksa</div><div>Disetujui</div><div>Diketahui</div><div>Penerima/ Penyetor</div></div>'+
     '<div class="bkk-sign-body"><div></div><div></div><div></div><div></div><div></div></div>'+
     '</div></section>';
-  var css='@page{size:210mm 148.5mm;margin:0}html,body{width:210mm!important;height:148.5mm!important;margin:0!important;padding:0!important;background:#fff!important;color:#111!important}body.rh-print-standalone>*:not(#rhStandalonePrintHost){display:none!important}#rhStandalonePrintHost{display:block!important;margin:0!important;padding:0!important;width:210mm!important;height:148.5mm!important}.rh-bkk-page{width:210mm;height:148.5mm;margin:0;padding:0;overflow:hidden;page-break-after:auto;break-after:auto;font-family:Arial,Helvetica,sans-serif;color:#111}.bkk-frame{position:relative;box-sizing:border-box;width:180mm;height:126.5mm;margin:8mm 15mm 14mm;border:.55pt solid #111;font-size:8.5pt}.bkk-top{height:10.7mm;display:grid;grid-template-columns:60.4% 39.6%;border-bottom:.55pt solid #111}.bkk-title{display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:13pt;letter-spacing:.1pt}.bkk-admin{display:grid;grid-template-rows:repeat(3,1fr);border-left:.55pt solid #111;font-size:9pt}.bkk-admin div{display:flex;align-items:center;padding-left:2.5mm;border-bottom:.45pt solid #111}.bkk-admin div:last-child{border-bottom:0;position:relative}.bkk-admin div:last-child:after{content:\"\";position:absolute;left:40.5%;top:0;bottom:0;border-left:.5pt solid #111}.bkk-payee{height:5mm;box-sizing:border-box;border-bottom:.55pt solid #111;padding:1mm 1mm 0;font-size:9.2pt;font-style:italic}.bkk-lines{width:100%;height:78.6mm;border-collapse:collapse;table-layout:fixed;font-size:8.6pt}.bkk-lines th,.bkk-lines td{border:.5pt solid #111;padding:0 1.1mm;line-height:1.05;vertical-align:middle}.bkk-lines thead th{height:5.1mm;font-weight:400;text-align:center;font-size:9pt;border-top:.5pt solid #111;border-bottom:.75pt solid #111}.bkk-lines tbody tr{height:5.25mm}.bkk-lines td:first-child{text-align:left}.bkk-lines td:nth-child(2){text-align:left}.bkk-lines td:last-child{text-align:right;padding-right:2mm;white-space:nowrap}.bkk-chgb{height:5.3mm;display:grid;grid-template-columns:17.5% 55.1% 27.4%;border-top:.55pt solid #111;border-bottom:.55pt solid #111;font-size:9pt}.bkk-chgb div{display:flex;align-items:center;justify-content:center;border-right:.5pt solid #111}.bkk-chgb div:last-child{border-right:0}.bkk-chgb .bkk-chgb-total{justify-content:flex-end;padding-right:2mm;font-weight:700;white-space:nowrap}.bkk-chgb .bkk-chgb-main{position:relative;justify-content:center}.bkk-chgb-label{position:absolute;left:2mm;top:50%;transform:translateY(-50%)}.bkk-chgb-amount{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}.bkk-words{height:9.7mm;box-sizing:border-box;display:flex;align-items:center;gap:2mm;padding:0 2mm;border-bottom:.75pt solid #111}.bkk-words b{width:20mm;white-space:nowrap;font-size:9pt;font-weight:400}.bkk-words div{flex:1;height:6.5mm;border: .5pt solid #111;transform:skewX(-22deg);display:flex;align-items:center;padding:0 2mm;font-size:7pt;font-style:italic;font-weight:700;white-space:nowrap;overflow:hidden}.bkk-sign-head{height:5.6mm;display:grid;grid-template-columns:24% 16.9% 16.8% 16.1% 26.2%;border-bottom:.5pt solid #111;font-size:9pt;text-align:center}.bkk-sign-head div{display:flex;align-items:center;justify-content:center;border-right:.5pt solid #111;white-space:nowrap}.bkk-sign-head div:last-child{border-right:0}.bkk-sign-body{height:11.6mm;display:grid;grid-template-columns:24% 16.9% 16.8% 16.1% 26.2%}.bkk-sign-body div{border-right:.5pt solid #111}.bkk-sign-body div:last-child{border-right:0}';
-  rhPrintInCurrentPage('BKK_'+p.from+'_'+p.to,html,css);
+  var css='@page{size:210mm 148.5mm;margin:0}html,body{width:210mm!important;height:148.5mm!important;margin:0!important;padding:0!important;background:#fff!important;color:#111!important}body.rh-print-standalone>*:not(#rhStandalonePrintHost){display:none!important}#rhStandalonePrintHost{display:block!important;margin:0!important;padding:0!important;width:210mm!important;height:148.5mm!important}.rh-bkk-page{width:210mm;height:148.5mm;margin:0;padding:0;overflow:hidden;page-break-after:auto;break-after:auto;font-family:Arial,Helvetica,sans-serif;color:#111}.bkk-frame{position:relative;box-sizing:border-box;width:180mm;height:126.5mm;margin:8mm 15mm 14mm;border:.55pt solid #111;font-size:8.5pt}.bkk-top{height:10.7mm;display:grid;grid-template-columns:60.4% 39.6%;border-bottom:.55pt solid #111}.bkk-title{display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:13pt;letter-spacing:.1pt}.bkk-admin{display:grid;grid-template-rows:repeat(3,1fr);border-left:.55pt solid #111;font-size:9pt}.bkk-admin div{display:flex;align-items:center;padding-left:2.5mm;border-bottom:.45pt solid #111}.bkk-admin div:last-child{border-bottom:0;position:relative}.bkk-admin div:last-child:after{content:"";position:absolute;left:40.5%;top:0;bottom:0;border-left:.5pt solid #111}.bkk-payee{height:5mm;box-sizing:border-box;border-bottom:.55pt solid #111;padding:1mm 1mm 0;font-size:9.2pt;font-style:italic}.bkk-lines{width:100%;height:78.6mm;border-collapse:collapse;table-layout:fixed;font-size:8.6pt}.bkk-lines th,.bkk-lines td{border:.5pt solid #111;padding:0 1.1mm;line-height:1.05;vertical-align:middle}.bkk-lines thead th{height:5.1mm;font-weight:400;text-align:center;font-size:9pt;border-top:.5pt solid #111;border-bottom:.75pt solid #111}.bkk-lines tbody tr{height:5.25mm}.bkk-lines td:first-child{text-align:left}.bkk-lines td:nth-child(2){text-align:left}.bkk-lines td:last-child{text-align:right;padding-right:2mm;white-space:nowrap}.bkk-chgb{height:5.3mm;display:grid;grid-template-columns:17.5% 55.1% 27.4%;border-top:.55pt solid #111;border-bottom:.55pt solid #111;font-size:9pt}.bkk-chgb div{display:flex;align-items:center;justify-content:center;border-right:.5pt solid #111}.bkk-chgb div:last-child{border-right:0}.bkk-chgb .bkk-chgb-total{justify-content:flex-end;padding-right:2mm;font-weight:700;white-space:nowrap}.bkk-chgb .bkk-chgb-main{position:relative;justify-content:center}.bkk-chgb-label{position:absolute;left:2mm;top:50%;transform:translateY(-50%)}.bkk-chgb-amount{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}.bkk-words{height:9.7mm;box-sizing:border-box;display:flex;align-items:center;gap:2mm;padding:0 2mm;border-bottom:.75pt solid #111}.bkk-words b{width:20mm;white-space:nowrap;font-size:9pt;font-weight:400}.bkk-words div{flex:1;height:6.5mm;border: .5pt solid #111;transform:skewX(-22deg);display:flex;align-items:center;padding:0 2mm;font-size:7pt;font-style:italic;font-weight:700;white-space:nowrap;overflow:hidden}.bkk-sign-head{height:5.6mm;display:grid;grid-template-columns:24% 16.9% 16.8% 16.1% 26.2%;border-bottom:.5pt solid #111;font-size:9pt;text-align:center}.bkk-sign-head div{display:flex;align-items:center;justify-content:center;border-right:.5pt solid #111;white-space:nowrap}.bkk-sign-head div:last-child{border-right:0}.bkk-sign-body{height:11.6mm;display:grid;grid-template-columns:24% 16.9% 16.8% 16.1% 26.2%}.bkk-sign-body div{border-right:.5pt solid #111}.bkk-sign-body div:last-child{border-right:0}';
+  rhPrintInIsolatedFrame('BKK_'+p.from+'_'+p.to,'<div id="rhStandalonePrintHost">'+html+'</div>',css,{bodyClass:'rh-print-standalone'});
 }
   function printIncentiveReimbursement(){
     function reimbursementMoney(value){return incentiveMoney(value);}
@@ -19703,11 +20187,9 @@ function renderIncentiveFormulaPage(){
           items.push(incentiveEmployeePrintPages(row,p,data.formula,sign));
         }
       }
-      var host=document.getElementById('rkIncentivePrintHost');if(!host){host=document.createElement('div');host.id='rkIncentivePrintHost';host.className='rk-incentive-print-host';document.body.appendChild(host);}
-      host.className='rk-incentive-print-host '+(mode==='ledger'?'rk-incentive-print-ledger':'rk-incentive-print-slip');
-      host.innerHTML=incentiveWrapPrintPages(items,mode,allSelected);
-      var oldStyle=document.getElementById('rkIncentiveExactPrintCss');if(oldStyle)oldStyle.remove();
-      var printCss=document.createElement('style');printCss.id='rkIncentiveExactPrintCss';
+      var hostClassName='rk-incentive-print-host '+(mode==='ledger'?'rk-incentive-print-ledger':'rk-incentive-print-slip');
+      var hostHtml='<div id="rkIncentivePrintHost" class="'+hostClassName+'">'+incentiveWrapPrintPages(items,mode,allSelected)+'</div>';
+      var printCss={textContent:''};
       printCss.textContent = (mode==='ledger'
         ? '@page { size: 210mm 297mm; margin: 3mm; }\n'
         : '@page { size: 215.9mm 279.4mm; margin: 0; }\n') + `
@@ -20064,12 +20546,11 @@ function renderIncentiveFormulaPage(){
 `;
       }
       var printTitle=(mode==='ledger'?'Rekap_Insentif_':'Insentif_Karyawan_')+p.from+'_sampai_'+p.to;
-      if(mode==='ledger')document.head.appendChild(printCss);else document.body.appendChild(printCss);
-      var oldTitle=document.title;document.title=printTitle;
-      document.body.classList.add('rk-printing-incentive');
-      var restore=function(){document.body.classList.remove('rk-printing-incentive');document.title=oldTitle;var st=document.getElementById('rkIncentiveExactPrintCss');if(st)st.remove();};
-      window.addEventListener('afterprint',restore,{once:true});
-      setTimeout(function(){try{window.print();}catch(e){rkToast('Gagal membuka cetak PDF: '+(e&&e.message||e));restore();}},180);
+      var sharedStyleCss=['rh-incentive-factor-matrix-minor-fix','rh-incentive-personalfile-revision-css','rh-v146-print-fixes','rh-v14-6-4-clean-settings-and-print'].map(function(id){
+        var el=document.getElementById(id);return el&&el.textContent?el.textContent:'';
+      }).filter(Boolean).join('\n');
+      var fullPrintCss=sharedStyleCss+'\n'+printCss.textContent+'\n@media screen{body.rk-printing-incentive #rkIncentivePrintHost{display:block!important;}}';
+      rhPrintInIsolatedFrame(printTitle,hostHtml,fullPrintCss,{bodyClass:'rk-printing-incentive'});
     }catch(e){rkToast('PDF belum dapat dibuat: '+(e&&e.message||e));}
     finally{if(button){button.disabled=false;button.textContent=mode==='ledger'?'Cetak Rekap':'Cetak PDF';}if(otherButton)otherButton.disabled=false;}
   }

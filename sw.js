@@ -6,9 +6,9 @@
  */
 'use strict';
 
-const RH_SW_RELEASE = 'v85-hris-homebase';
-const RH_EXPECTED_HTML_RELEASE = 'v14.9.8-hris-homebase';
-const RH_SHELL_CACHE = 'rehholz-app-shell-v85';
+const RH_SW_RELEASE = 'v86-hris-updates';
+const RH_EXPECTED_HTML_RELEASE = 'v14.9.9-hris-updates';
+const RH_SHELL_CACHE = 'rehholz-app-shell-v86';
 const RH_ASSET_CACHE = 'reholz-app-assets-v3';
 const RH_CDN_CACHE = 'reholz-cdn-libs-v1';
 const RH_ASSET_URLS = [
@@ -172,6 +172,14 @@ self.addEventListener('activate', event => {
 self.addEventListener('message', event => {
   const data = event.data || {};
   if (data.type === 'SKIP_WAITING') self.skipWaiting();
+  if (data.type === 'CLEAR_SHELL_CACHES') {
+    event.waitUntil((async () => {
+      try {
+        const names = await caches.keys();
+        await Promise.all(names.filter(n => n.startsWith('rehholz-app-shell-')).map(n => caches.delete(n)));
+      } catch (_) {}
+    })());
+  }
   if (data.type === 'CLIENT_RELEASE') {
     try {
       event.source && event.source.postMessage({
@@ -226,11 +234,22 @@ self.addEventListener('fetch', event => {
         const ct = String(response.headers.get('content-type') || '').toLowerCase();
         const body = ct && !ct.includes('text/html') ? '' : await response.clone().text();
         const marker = '<meta name="reholz-release" content="' + RH_EXPECTED_HTML_RELEASE + '">';
+        const isReholzHtml = /<meta\s+name=["']reholz-release["']/i.test(body);
         if (body.includes(marker)) {
           try {
             const cache = await caches.open(RH_SHELL_CACHE);
             await cache.put(RH_CANONICAL_APP_URL.href, response.clone());
             await cache.put(new URL('index.html', RH_SCOPE_URL).href, response.clone());
+          } catch (_) {}
+          return response;
+        }
+        if (isReholzHtml) {
+          // Newer HTML release reached server ahead of SW: return fresh network HTML instead of stale shell cache,
+          // and nudge SW self-update.
+          try {
+            if (self.registration && typeof self.registration.update === 'function') {
+              self.registration.update().catch(() => {});
+            }
           } catch (_) {}
           return response;
         }

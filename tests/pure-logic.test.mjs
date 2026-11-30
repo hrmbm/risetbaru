@@ -589,7 +589,114 @@ test('Secondary homebase Settings UI and PM Pasuruan Extra Transport clause are 
   assert.ok(html.includes('id="rkRulesResetOfficesBtn"'), 'Reset Default Lokasi button exists');
   assert.ok(html.includes('id="rkFormulaExtraTransportPmPasuruan"'), 'PM Pasuruan extra transport rate field exists');
   assert.ok(html.includes('employeeSecondaryOffices'), 'Rules state persists employeeSecondaryOffices');
-  assert.ok(sw.includes('v85-hris-homebase') && html.includes('v14.9.8-hris-homebase'), 'Release markers synchronized');
+  assert.ok(sw.includes('v86-hris-updates') && html.includes('v14.9.9-hris-updates'), 'Release markers synchronized');
 });
 
+test('rhFindMapEntryByNik and rhResolveEmployeeSecondaryOffices handle NIK case and whitespace tolerance', () => {
+  const { rhFindMapEntryByNik, rhResolveEmployeeSecondaryOffices } = loadPureHelpersFromHtml();
+  const plain = (v) => JSON.parse(JSON.stringify(v));
+  const map = { ' rh-042 ': ['Pasuruan'], RH099: ['Surabaya'] };
+  assert.deepEqual(plain(rhFindMapEntryByNik(map, 'RH-042')), ['Pasuruan']);
+  assert.deepEqual(plain(rhFindMapEntryByNik(map, ' rh099 ')), ['Surabaya']);
+
+  const florencia = { nik: ' rh-042', nama: 'Florencia Irena', jobCode: 'STAFF', branch: 'Surabaya' };
+  const resolved = plain(rhResolveEmployeeSecondaryOffices({ employeeSecondaryOffices: { 'RH-042': ['pasuruan '] } }, florencia, ['Pasuruan', 'Surabaya']));
+  assert.equal(resolved.primaryBranch, 'Surabaya');
+  assert.deepEqual(resolved.secondaryBranches, ['Pasuruan']);
+  assert.equal(resolved.source, 'custom');
+  assert.equal(resolved.isCustom, true);
+});
+
+test('rhShouldAutoReloadUpdate handles version changes, loop prevention, and busy state guards', () => {
+  const { rhShouldAutoReloadUpdate } = loadPureHelpersFromHtml();
+  assert.equal(rhShouldAutoReloadUpdate('v14.9.8-hris-homebase', 'v14.9.9-hris-updates', '', false), true);
+  assert.equal(rhShouldAutoReloadUpdate('v14.9.9-hris-updates', 'v14.9.9-hris-updates', '', false), false);
+  assert.equal(rhShouldAutoReloadUpdate('v14.9.8-hris-homebase', 'v14.9.9-hris-updates', 'v14.9.9-hris-updates', false), false);
+  assert.equal(rhShouldAutoReloadUpdate('v14.9.8-hris-homebase', 'v14.9.9-hris-updates', '', true), false);
+  assert.equal(rhShouldAutoReloadUpdate('', 'v14.9.9-hris-updates', '', false), false);
+});
+
+test('rhParseAttendanceAdjustmentMeta resolves varied locations, modes, markers, and monitoring enrichment accurately', () => {
+  const { rhParseAttendanceAdjustmentMeta } = loadPureHelpersFromHtml();
+  const plain = (v) => JSON.parse(JSON.stringify(v));
+
+  // Marker-based outdoor Area 2 + Standby
+  const m1 = plain(rhParseAttendanceAdjustmentMeta({
+    catatan: '[[RHATT=SDL2]] Visit proyek [[RHAREA=A2]]',
+    diLuar: true
+  }));
+  assert.equal(m1.formArea, 'Area 2');
+  assert.equal(m1.locationLabel, 'Area 2');
+  assert.equal(m1.mode, 'STANDBY');
+  assert.equal(m1.modeLabel, 'Standby');
+  assert.equal(m1.isOutside, true);
+  assert.equal(m1.cleanNote, 'Visit proyek');
+
+  // Minimal adminGetHistory row enriched by monitoring/summary payload with Area Sekitar
+  const m2 = plain(rhParseAttendanceAdjustmentMeta(
+    { id: 'att-2', catatan: '' },
+    { attendance_code: 'DL', area: 'Surabaya & sekitarnya', outside_location: true, attendance_mode: 'REGULER' }
+  ));
+  assert.equal(m2.formArea, 'Area Sekitar');
+  assert.equal(m2.locationLabel, 'Area Sekitar');
+  assert.equal(m2.mode, 'REGULER');
+  assert.equal(m2.isOutside, true);
+
+  // Indoor attendance at secondary office Pasuruan with Piket mode
+  const m3 = plain(rhParseAttendanceAdjustmentMeta(
+    { id: 'att-3', catatan: '' },
+    { outside_location: false, location_gps_name: 'Pasuruan', attendance_code: 'P' }
+  ));
+  assert.equal(m3.formArea, '');
+  assert.equal(m3.locationLabel, 'Dalam Kantor · Pasuruan');
+  assert.equal(m3.mode, 'PIKET');
+  assert.equal(m3.modeLabel, 'Piket');
+  assert.equal(m3.isOutside, false);
+});
+
+test('rhFormatManageTimeOffRow differentiates same-day submissions cleanly for admin inspection', () => {
+  const { rhFormatManageTimeOffRow } = loadPureHelpersFromHtml();
+  const a = rhFormatManageTimeOffRow({
+    id: 501,
+    requested_at: '2026-11-28T08:15:00',
+    kode_cuti: 'CT',
+    keterangan_cuti: 'Cuti Tahunan',
+    tanggal_mulai: '2026-12-01',
+    tanggal_selesai: '2026-12-01',
+    total_hari: 1,
+    alasan: 'Keperluan keluarga (input pertama salah tanggal)',
+    status_atasan: 'PENDING',
+    status_hr: 'PENDING'
+  });
+  const b = rhFormatManageTimeOffRow({
+    id: 502,
+    requested_at: '2026-11-28T08:22:00',
+    kode_cuti: 'CT',
+    keterangan_cuti: 'Cuti Tahunan',
+    tanggal_mulai: '2026-12-02',
+    tanggal_selesai: '2026-12-02',
+    total_hari: 1,
+    alasan: 'Keperluan keluarga (revisi tanggal benar)',
+    status_atasan: 'DISETUJUI',
+    status_hr: 'PENDING'
+  });
+  assert.equal(a.id, '501');
+  assert.equal(a.requestedDate, '28/11/2026');
+  assert.equal(a.requestedTime, '08:15');
+  assert.equal(b.id, '502');
+  assert.equal(b.requestedTime, '08:22');
+  assert.notEqual(a.reasonText, b.reasonText);
+  assert.notEqual(a.periodLabel, b.periodLabel);
+});
+
+test('Auto-update, isolated incentive print, fresh rules load, and Manage Time Off modal wiring exist', () => {
+  assert.ok(sw.includes('CLEAR_SHELL_CACHES'), 'sw.js supports clearing shell caches');
+  assert.ok(sw.includes('isReholzHtml') && sw.includes('self.registration.update'), 'sw.js serves fresh HTML and triggers update on version mismatch');
+  assert.ok(html.includes('rhCheckForAppUpdate'), 'index.html runs client release update check');
+  assert.ok(html.includes('rhLoadWorkRules(true).catch'), 'bootstrap and refresh force-load work rules');
+  assert.ok(html.includes("rhPrintInIsolatedFrame(printTitle,hostHtml,fullPrintCss,{bodyClass:'rk-printing-incentive'})"), 'printIncentiveEmployeeMode prints inside isolated iframe');
+  assert.ok(html.includes("rhPrintInIsolatedFrame('BKK_'+p.from+'_'+p.to"), 'printIncentiveBkk prints inside isolated iframe');
+  assert.ok(html.includes('id="rkManageTimeOffModal"'), 'Manage Time Off detail modal exists');
+  assert.ok(html.includes('data-rk-manage-timeoff-detail='), 'Manage Time Off renders Detail button per row');
+});
 
