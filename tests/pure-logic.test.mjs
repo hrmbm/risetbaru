@@ -700,3 +700,23 @@ test('Auto-update, isolated incentive print, fresh rules load, and Manage Time O
   assert.ok(html.includes('data-rk-manage-timeoff-detail='), 'Manage Time Off renders Detail button per row');
 });
 
+test('SQL migration in database/migrations matches real Supabase auth/attendance contract', () => {
+  const migrationSql = fs.readFileSync(
+    new URL('../database/migrations/20261130_homebase_app_rules_and_attendance.sql', import.meta.url),
+    'utf8'
+  );
+  assert.ok(migrationSql.includes('CREATE TABLE IF NOT EXISTS public.rh_app_rules'));
+  assert.ok(migrationSql.includes('ALTER TABLE public.rh_app_rules ENABLE ROW LEVEL SECURITY'));
+  assert.ok(migrationSql.includes('CREATE OR REPLACE FUNCTION public.rh_get_secondary_branches('));
+  assert.ok(migrationSql.includes('CREATE OR REPLACE FUNCTION public.hr_get_app_rules('));
+  assert.ok(migrationSql.includes('CREATE OR REPLACE FUNCTION public.hr_save_app_rules('));
+  assert.ok(migrationSql.includes('CREATE OR REPLACE FUNCTION public.submit_attendance('));
+  assert.ok(migrationSql.includes('CREATE OR REPLACE FUNCTION public.submit_dayoff_attendance_with_photo('));
+  assert.ok(migrationSql.includes('public.session_karyawan(p_token)'), 'Uses canonical public.session_karyawan auth helper');
+  assert.ok(!migrationSql.includes('get_my_profile(p_token)'), 'Does not rely on heavier get_my_profile wrapper');
+  assert.ok(migrationSql.includes("public.rh_get_secondary_branches(v_emp.employee_id, v_branch, v_emp.job_code)"));
+  assert.ok(migrationSql.includes("NOTIFY pgrst, 'reload schema';"));
+  assert.ok(html.includes("hr_get_app_rules") && html.includes("hr_save_app_rules"));
+});
+
+

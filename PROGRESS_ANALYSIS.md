@@ -397,3 +397,32 @@ Dokumen ini mencatat seluruh hasil analisa teknis per segmen kode, akar masalah 
      - **Mobile (`390x844`) — Florencia Irena (`rh-042` vs `RH-042`) di Kantor Pasuruan**: `S.secondaryOffices` memuat `Pasuruan`, layar Clock In menampilkan `Lokasi GPS terbaru · 0 m dari kantor (Pasuruan · Home Base Kedua)` dengan tombol `Lanjut` aktif dan tanpa popup persetujuan luar kantor (`#ovOutside`).
    - **Catatan Server SQL (Supabase)**: sisi aplikasi client kini selalu menyinkronkan `hr_get_app_rules` terbaru dan menoleransi spasi/huruf NIK; agar status akhir di database untuk karyawan Home Base Kedua juga langsung `VALID` (tanpa `PENDING_ATASAN`/`PENDING_HR`), fungsi RPC `submit_attendance_with_photo` di Supabase SQL juga perlu membaca `employeeSecondaryOffices` dari `app_rules`.
 
+---
+
+## Analisa & Solusi Migrasi SQL Supabase (`hr_get_app_rules` / `hr_save_app_rules` & `submit_attendance_with_photo`)
+
+### Segmen O — Error `Could not find the function public.hr_save_app_rules` Saat Menyimpan Home Base Kedua
+- **Penyebab**:
+  - Frontend (`rhLoadWorkRules` dan `rhSaveWorkRules` di `/index.html`) memanggil RPC `hr_get_app_rules(p_token, p_nik)` dan `hr_save_app_rules(p_token, p_rules)`.
+  - Kedua fungsi RPC tersebut belum dibuat di schema `public` database Supabase sehingga PostgREST mengembalikan `Could not find the function public.hr_save_app_rules(p_rules, p_token) in the schema cache`, membuat konfigurasi Home Base Kedua hanya tersimpan lokal di browser admin dan gagal tersinkron ke perangkat karyawan.
+- **Solusi SQL (Aman, Idempoten, Memakai Validasi Sesi Bawaan `public.get_my_profile(p_token)`)**:
+  1. Membuat tabel `public.rh_app_rules` (RLS aktif tanpa akses langsung `anon`, hanya diakses lewat RPC `SECURITY DEFINER`).
+  2. Membuat fungsi `public.hr_get_app_rules(p_token text, p_nik text DEFAULT NULL)` untuk membaca aturan kerja & `employeeSecondaryOffices` bagi seluruh pengguna yang login.
+  3. Membuat fungsi `public.hr_save_app_rules(p_token text, p_rules jsonb)` khusus role `SUPERADMIN` untuk menyimpan konfigurasi ke `public.rh_app_rules`.
+  4. Membuat fungsi helper `public.rh_get_secondary_branches(p_nik text, p_primary_branch text, p_job_code text)` agar `submit_attendance_with_photo` di server dapat mengecek daftar lokasi kedua karyawan (toleran huruf besar/spasi NIK + default PM → Pasuruan).
+  5. Menjalankan `NOTIFY pgrst, 'reload schema';` agar schema cache PostgREST langsung terbarui.
+
+### Segmen P — Sinkronisasi GitHub `hrmbm/risetbaru` (`39bb1cc`) & Audit Langsung Schema Database (`database/AI_CONTEXT_qfnlnaaamgbdfpapalvc (1).txt`)
+- **Sinkronisasi Repo**:
+  - Kode aplikasi (`index.html`, `sw.js`, `tests/pure-logic.test.mjs`) sudah selaras dengan commit `0344e33`, dan folder `database/AI_CONTEXT_qfnlnaaamgbdfpapalvc (1).txt` (backup schema + fungsi Supabase aktual `qfnlnaaamgbdfpapalvc` tanggal `2026-11-30 08:41 UTC`) telah disinkronkan ke `/database/` (sekaligus dilindungi di `server.js` agar tidak terekspos lewat HTTP).
+- **Hasil Audit Kode SQL Sebelumnya vs Database Aktual**:
+  1. **Bagian yang sudah tepat**: struktur tabel `public.rh_app_rules` (dengan RLS), nama & parameter RPC `hr_get_app_rules(p_token, p_nik)` dan `hr_save_app_rules(p_token, p_rules)`, format respons JSON `{ ok, rules }`, serta `NOTIFY pgrst, 'reload schema';` sudah cocok 100% dengan pemanggilan client di `index.html`.
+  2. **Hal yang perlu diperbaiki/disempurnakan dari audit dump aktual**:
+     - **Validasi Sesi**: Database aktual di Supabase tidak memvalidasi sesi lewat `get_my_profile(p_token)`, melainkan memakai helper kanonis **`public.session_karyawan(p_token)`** (mengembalikan baris `public.karyawan`, memverifikasi `app_sessions` + `status_akun = 'AKTIF'`, serta dipakai oleh `hr_save_incentive_formula`, `submit_attendance`, dll.).
+     - **Fungsi Presensi yang Sebenarnya Memegang Logika Geofence & PM → Pasuruan**: `submit_attendance_with_photo` ternyata hanya wrapper ke `submit_attendance_with_photo__v12_internal` yang meneruskan ke **`public.submit_attendance(p_token, p_tipe, p_lat, p_lon, p_acc, p_descriptor text, p_catatan, p_address, p_foto_base64)`**; selain itu **`public.submit_dayoff_attendance_with_photo`** juga memiliki salinan pengecekan `job_code = 'PM'` → `Pasuruan` sendiri! Jika kedua fungsi ini tidak ikut diperbarui, karyawan selain `PM` (atau cabang kedua selain Pasuruan) tetap ditolak atau dianggap `PENDING_ATASAN` oleh server saat absen di Home Base Kedua.
+     - **Trigger Validasi Luar Kantor**: Trigger `hris_validate_outside_location_attendance()` memvalidasi `NEW.distance_m` terhadap `NEW.branch_target`, sehingga ketika `submit_attendance` memperbarui `v_office` (`branch_target` & `distance_m`) menggunakan `rh_get_secondary_branches(...)`, trigger otomatis mengakui absensi sebagai dalam kantor (`outside_location = false`, `status_approval = 'VALID'`).
+     - **Pencatatan Migrasi & Grant Eksekusi**: Menambahkan `GRANT ALL ON FUNCTION ... TO anon, authenticated, service_role;` sesuai konvensi schema aktual dan mencatat kunci migrasi ke `public.hris_feature_migrations`.
+- **Lokasi File Migrasi Final**:
+  - `database/migrations/20261130_homebase_app_rules_and_attendance.sql` (siap disalin/dijalankan di Supabase SQL Editor).
+
+
