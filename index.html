@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id"><head>
-<meta name="reholz-release" content="v14.9.4-dashboard-settings-notif-opt">
+<meta name="reholz-release" content="v14.9.6-hris-opt">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <link rel="preconnect" href="https://unpkg.com" crossorigin="">
@@ -11,12 +11,12 @@
 <meta name="theme-color" content="#007850">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="ReHolz">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/pwa-192x192.png">
-<meta name="app-release" content="v14.9.4-dashboard-settings-notif-opt">
+<meta name="app-release" content="v14.9.6-hris-opt">
 <title>ReHolz HRIS</title>
 <meta name="description" content="Portal sistem terintegrasi untuk mengelola data karyawan ReHolz.">
 <meta property="og:title" content="ReHolz HRIS">
@@ -66,7 +66,8 @@
 
 html, body {
   min-height: 100%;
-  height: 100%;
+  min-height: 100dvh;
+  width: 100%;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -78,7 +79,7 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   background: var(--bg);
   color: var(--txt);
-  font-size: 15px;
+  font-size: clamp(14px, 3.7vw, 15px);
   line-height: 1.45;
 }
 
@@ -119,7 +120,10 @@ input, select, textarea {
 .wrap {
   max-width: 520px;
   margin: 0 auto;
-  padding: 0 16px;
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: calc(16px + env(safe-area-inset-left));
+  padding-right: calc(16px + env(safe-area-inset-right));
 }
 
 /* Header & Topbars */
@@ -130,7 +134,10 @@ input, select, textarea {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 16px;
+  padding-top: calc(14px + env(safe-area-inset-top));
+  padding-bottom: 14px;
+  padding-left: calc(16px + env(safe-area-inset-left));
+  padding-right: calc(16px + env(safe-area-inset-right));
   background: var(--bg);
   border-bottom: 1px solid var(--line-subtle);
 }
@@ -145,7 +152,7 @@ input, select, textarea {
 }
 
 .topbar h1 {
-  font-size: 17.5px;
+  font-size: clamp(16px, 4.3vw, 17.5px);
   font-weight: 700;
   flex: 1;
   letter-spacing: -0.01em;
@@ -169,8 +176,7 @@ input, select, textarea {
 
 .topbar.red .back {
   color: #fff;
-  background: rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(8px);
+  background: rgba(255, 255, 255, 0.2);
 }
 
 .topbar.red .back:active {
@@ -198,7 +204,7 @@ input, select, textarea {
   align-items: center;
   justify-content: center;
   background: linear-gradient(155deg, #003824 0%, #00573A 50%, #002E1E 100%);
-  padding: 24px;
+  padding: calc(24px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left));
 }
 
 #s-login {
@@ -208,7 +214,7 @@ input, select, textarea {
   background: linear-gradient(155deg, #003824 0%, #00573A 50%, #002E1E 100%);
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: calc(24px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
 }
 
 #s-login.on {
@@ -741,19 +747,25 @@ input, select, textarea {
 
 .cam-wrap {
   position: relative;
-  margin: 12px 16px;
+  margin: 10px 16px;
   border-radius: 16px;
   overflow: hidden;
   background: #111;
-  height: min(58vh, 460px);
+  height: clamp(270px, 46dvh, 430px);
+  min-height: 240px;
   box-shadow: var(--shadow);
 }
 
 .cam-wrap video {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
+  display: block;
   transform: scaleX(-1);
+  z-index: 1;
 }
 
 .ellipse {
@@ -761,11 +773,12 @@ input, select, textarea {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 230px;
-  height: 300px;
+  width: min(215px, 58vw, 64%);
+  height: min(275px, 76%);
   border: 2.5px dashed rgba(220, 232, 221, 0.88);
   border-radius: 50%;
   pointer-events: none;
+  z-index: 2;
 }
 
 .cam-status {
@@ -778,6 +791,7 @@ input, select, textarea {
   font-size: 13px;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
   font-weight: 500;
+  z-index: 3;
 }
 
 .cam-override {
@@ -787,6 +801,7 @@ input, select, textarea {
   bottom: 34px;
   text-align: center;
   font-size: 12px;
+  z-index: 4;
 }
 
 .cam-override a {
@@ -1615,12 +1630,12 @@ input, select, textarea {
 
 /* Attendance Flow Specific */
 #attStep2 {
-  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  padding-bottom: calc(120px + env(safe-area-inset-bottom));
 }
 
 #attStep2 .fab-next {
   position: relative;
-  margin: 14px 16px 24px;
+  margin: 14px 16px 28px;
   padding: 0;
 }
 
@@ -1630,7 +1645,7 @@ input, select, textarea {
 
 #attStep1 .fab-next {
   position: relative;
-  margin: 16px 16px calc(24px + env(safe-area-inset-bottom));
+  margin: 16px 16px calc(32px + env(safe-area-inset-bottom));
   padding: 0;
 }
 
@@ -1872,8 +1887,8 @@ input, select, textarea {
     min-height: 170px;
   }
   #attStep2 .cam-wrap {
-    height: 42dvh;
-    min-height: 190px;
+    height: clamp(220px, 42dvh, 320px);
+    min-height: 210px;
   }
   .att-shift {
     margin-top: 8px;
@@ -1882,51 +1897,6 @@ input, select, textarea {
   }
 }
 
-
-  /* Consistent 3D Wood & Leaf Icons Styling */
-  .d-icon {
-    width: 26px;
-    height: 26px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-  .d-icon svg {
-    width: 24px;
-    height: 24px;
-    display: block;
-    transition: transform 0.18s ease;
-  }
-  .d-nav-item:hover .d-icon svg {
-    transform: scale(1.08);
-  }
-  .d-nav-item.active .d-icon svg {
-    transform: scale(1.05);
-    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.28));
-  }
-  .d-search-ic {
-    position: absolute;
-    left: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    pointer-events: none;
-  }
-  .d-btn-ic, .d-card-ic {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .d-btn-ic svg {
-    width: 18px;
-    height: 18px;
-    display: block;
-  }
-  .d-card-ic svg {
-    width: 22px;
-    height: 22px;
-    display: block;
-  }
   #tabbar button .tic {
     width: 24px;
     height: 24px;
@@ -1950,301 +1920,14 @@ input, select, textarea {
     filter: grayscale(15%);
   }
 
-/* --- Desktop HRIS Layout & Styling (ReHolz Theme) --- */
 @media (min-width: 1024px) {
   body {
-    background: #F7F5EE;
+    background: #F3F8F5;
   }
-  .desktop-sidebar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: 250px;
-    background: #F4FAF6;
-    border-right: 1.5px solid var(--line);
-    z-index: 90;
-    display: flex !important;
-    flex-direction: column;
-    padding: 20px 16px 16px;
-    box-shadow: 2px 0 12px rgba(0, 64, 42, 0.04);
-  }
-  .d-brand {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 0 4px 18px;
-    border-bottom: 1px solid var(--line-subtle);
-    margin-bottom: 16px;
-  }
-  .d-logo-wrap {
-    width: 135px;
-  }
-  .d-hris-tag {
-    font-size: 11px;
-    font-weight: 800;
-    background: #E4F2E8;
-    color: #007850;
-    padding: 3px 8px;
-    border-radius: 6px;
-    letter-spacing: 0.5px;
-  }
-  .d-nav {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    flex: 1;
-    overflow-y: auto;
-  }
-  .d-nav-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 14px;
-    border-radius: 12px;
-    background: transparent;
-    border: none;
-    font-size: 13.5px;
-    font-weight: 600;
-    color: #3E5A48;
-    cursor: pointer;
-    text-align: left;
-    transition: all 0.18s ease;
-    width: 100%;
-  }
-  .d-nav-item:hover {
-    background: #EFE8DC;
-    color: #007850;
-  }
-  .d-nav-item.active {
-    background: #007850;
-    color: #FFFFFF;
-    box-shadow: 0 4px 12px rgba(0, 120, 80, 0.22);
-  }
-  .d-icon {
-    font-size: 16px;
-  }
-  .desktop-topbar {
-    position: fixed;
-    top: 0;
-    left: 250px;
-    right: 0;
-    height: 64px;
-    background: #FFFFFF;
-    border-bottom: 1.5px solid var(--line);
-    z-index: 85;
-    display: flex !important;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 32px;
-    box-shadow: 0 2px 8px rgba(0, 64, 42, 0.03);
-  }
-  .d-company-title {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-weight: 800;
-    font-size: 15px;
-    color: #007850;
-    letter-spacing: 0.5px;
-  }
-  .d-company-badge {
-    font-size: 11px;
-    font-weight: 600;
-    background: #EDF6F0;
-    color: #007850;
-    padding: 3px 10px;
-    border-radius: 12px;
-    border: 1px solid rgba(0, 120, 80, 0.2);
-  }
-  .d-top-search {
-    flex: 1;
-    max-width: 440px;
-    margin: 0 24px;
-    position: relative;
-  }
-  .d-top-search input {
-    width: 100%;
-    padding: 9px 16px 9px 38px;
-    background: #F4F8F5;
-    border: 1.5px solid var(--line);
-    border-radius: 12px;
-    font-size: 13px;
-    color: var(--txt);
-    outline: none;
-    transition: all 0.2s;
-  }
-  .d-top-search input:focus {
-    background: #FFFFFF;
-    border-color: #007850;
-    box-shadow: 0 0 0 3px rgba(0, 120, 80, 0.1);
-  }
-  .d-top-search::before {
-    content: "🔍";
-    position: absolute;
-    left: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    font-size: 13px;
-    opacity: 0.6;
-  }
-  .d-top-user {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
-  .d-user-chip {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 5px 12px;
-    border-radius: 20px;
-    background: #F4FAF6;
-    border: 1px solid var(--line);
-    cursor: pointer;
-  }
-  .d-user-ava {
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    background: #007850;
-    color: #FFFFFF;
-    font-size: 12px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .d-user-info {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.25;
-    text-align: left;
-  }
-  .d-user-name {
-    font-size: 12.5px;
-    font-weight: 700;
-    color: var(--txt);
-  }
-  .d-user-role {
-    font-size: 10.5px;
-    color: var(--txt-muted);
-  }
-
-  /* Desktop App Screens */
-  .scr:not(#s-splash):not(#s-login) {
-    margin-left: 250px;
-    padding-top: 64px;
-    min-height: 100vh;
-    padding-bottom: 40px;
-  }
-  .scr:not(#s-splash):not(#s-login) .wrap {
-    max-width: 1260px;
-    margin: 0 auto;
-    padding: 24px 32px;
-  }
-  /* Hide mobile tab bar on desktop */
   #tabbar {
     display: none !important;
   }
   .topbar {
-    display: none !important;
-  }
-
-  /* Desktop Dashboard Grid on Home */
-  .desktop-home-container {
-    display: block;
-  }
-  .d-welcome-header {
-    background: linear-gradient(135deg, #F4FAF6 0%, #FFFFFF 100%);
-    border: 1.5px solid var(--line);
-    border-radius: 18px;
-    padding: 22px 28px;
-    margin-bottom: 20px;
-    box-shadow: 0 3px 12px rgba(0,64,42,0.04);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .d-welcome-title {
-    font-size: 22px;
-    font-weight: 800;
-    color: #007850;
-  }
-  .d-welcome-sub {
-    font-size: 13px;
-    color: #007850;
-    margin-top: 4px;
-    font-weight: 500;
-  }
-  .d-shortcuts {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-top: 14px;
-  }
-  .d-shortcut-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: #FFFFFF;
-    border: 1px solid var(--line);
-    padding: 8px 14px;
-    border-radius: 10px;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: #3E5A48;
-    cursor: pointer;
-    box-shadow: 0 2px 5px rgba(0,64,42,0.03);
-    transition: all 0.2s;
-  }
-  .d-shortcut-btn:hover {
-    background: #007850;
-    color: #FFFFFF;
-    border-color: #007850;
-  }
-  .d-main-grid {
-    display: grid;
-    grid-template-columns: 1fr 380px;
-    gap: 22px;
-    align-items: start;
-  }
-  .d-stats-row {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 14px;
-    margin-bottom: 20px;
-  }
-  .d-stat-box {
-    background: #FFFFFF;
-    border: 1.5px solid var(--line);
-    border-radius: 14px;
-    padding: 16px 18px;
-    box-shadow: 0 2px 8px rgba(0,64,42,0.04);
-  }
-  .d-stat-lbl {
-    font-size: 11.5px;
-    font-weight: 700;
-    color: #007850;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-  .d-stat-num {
-    font-size: 26px;
-    font-weight: 800;
-    color: #007850;
-    margin: 4px 0 2px;
-  }
-  .d-stat-detail {
-    font-size: 11.5px;
-    color: var(--txt-muted);
-  }
-}
-
-@media (max-width: 1023px) {
-  .desktop-sidebar, .desktop-topbar, .desktop-only-block {
     display: none !important;
   }
 }
@@ -2345,81 +2028,12 @@ input, select, textarea {
     box-shadow: none !important;
   }
   .menu-ic.re-3d svg { width: 28px !important; height: 28px !important; }
-  .tic, .d-icon {
+  .tic {
     width: 26px;
     height: 26px;
   }
   #tabbar .tic svg { width: 24px !important; height: 24px !important; }
-}
-@media (min-width: 1024px) {
-  body { background: #F2F7F4 !important; }
-  .desktop-sidebar {
-    top: 52px !important;
-    width: 205px !important;
-    padding: 12px 8px 14px !important;
-    background: #F2F7F4 !important;
-    border-right: 1px solid #D9E4DC !important;
-    box-shadow: none !important;
-  }
-  .d-brand {
-    padding: 0 5px 12px !important;
-    margin-bottom: 10px !important;
-    border-bottom: 1px solid #D4E2D8 !important;
-  }
-  .d-logo-wrap { width: 94px !important; }
-  .d-hris-tag {
-    background: transparent !important;
-    color: #007850 !important;
-    padding: 3px 5px !important;
-  }
-  .d-nav { gap: 2px !important; }
-  .d-nav-item {
-    min-height: 36px !important;
-    padding: 7px 9px !important;
-    border-radius: 7px !important;
-    gap: 9px !important;
-    font-weight: 500 !important;
-    color: #2E4A3A !important;
-  }
-  .d-nav-item:hover { background: #E3F1E8 !important; color: #007850 !important; }
-  .d-nav-item.active {
-    background: #D9EDE0 !important;
-    color: #007850 !important;
-    box-shadow: none !important;
-  }
-  .desktop-topbar {
-    left: 0 !important;
-    height: 52px !important;
-    padding: 0 22px !important;
-    border-bottom: 1px solid #D9E4DC !important;
-    box-shadow: none !important;
-  }
-  .d-company-title { margin-left: 100px !important; }
-  main, .main-content, #mainContent {
-    margin-left: 205px !important;
-  }
-}
-
-
-/* ReHolz HRIS navigation groups and themed placeholders */
-.rh-nav-section{padding:15px 13px 6px;color:#6B8F7B;font-size:10px;font-weight:800;letter-spacing:1.05px;line-height:1.3}
-.rh-placeholder-link .d-icon{font-size:19px;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:#EFF6F1;border:1px solid #D5E8DC;flex-shrink:0}
-.rh-placeholder-link{min-height:43px}
-.rh-placeholder-link>span:last-child{font-size:12px}
-.rh-placeholder-shade{position:fixed;inset:0;z-index:99999;background:rgba(0,50,33,.42);display:flex;align-items:center;justify-content:center;padding:20px}
-.rh-placeholder-card{width:min(540px,100%);background:#F6FBF7;color:#007850;border:1px solid #C9E2D3;border-radius:18px;box-shadow:0 22px 70px #1e2d2450;padding:28px;font-family:inherit}
-.rh-placeholder-kicker{font-size:11px;letter-spacing:1.2px;font-weight:800;color:#007850;text-transform:uppercase}
-.rh-placeholder-card h2{margin:8px 0 6px;font-size:24px;color:#007850}
-.rh-placeholder-card p{font-size:14px;line-height:1.6;color:#6d6255;margin:8px 0}
-.rh-placeholder-note{margin-top:20px;padding:12px 14px;border-radius:10px;background:#E9F2EB;font-size:12px;color:#4E6E5C}
-.rh-placeholder-actions{display:flex;justify-content:flex-end;margin-top:22px}
-.rh-placeholder-actions button{border:0;border-radius:9px;background:#007850;color:#fff;padding:10px 18px;font-weight:700;cursor:pointer}
-
-
-
-/* v13.3 — restrained Talenta-like proportions; ReHolz palette retained */
-@media (max-width: 1023px) {
-  body { font-size: 15px; }
+  body { font-size: clamp(14px, 3.7vw, 15px); }
   .menu-grid { column-gap: 4px !important; row-gap: 10px !important; }
   .menu-item { padding: 9px 3px 8px !important; gap: 5px !important; min-width: 0 !important; }
   .menu-ic.re-3d {
@@ -2432,41 +2046,11 @@ input, select, textarea {
   .tic { width: 26px !important; height: 26px !important; }
   #tabbar .tic svg { width: 24px !important; height: 24px !important; }
   #tabbar button, #tabbar .tab-item { font-size: 12px !important; }
-  .topbar h1 { font-size: 18px !important; }
+  .topbar h1 { font-size: clamp(16.5px, 4.3vw, 18px) !important; }
   .card, .panel, .section-card { box-shadow: 0 1px 4px rgba(20,60,40,.06) !important; }
-  .rh-placeholder-shade { padding: 14px !important; }
-  .rh-placeholder-card { border-radius: 12px !important; box-shadow: 0 8px 28px rgba(0,50,33,.16) !important; }
 }
 @media (min-width: 1024px) {
   body { background: #F3F8F5 !important; color: #1E2B23 !important; font-size: 14px !important; }
-  .desktop-sidebar {
-    top: 56px !important; bottom: 0 !important; width: 224px !important;
-    overflow-y: auto !important; padding: 14px 10px 18px !important;
-    background: #FFFFFF !important; border-right: 1px solid #E1EBE4 !important;
-  }
-  .d-brand { padding: 0 10px 14px !important; margin-bottom: 12px !important; border-bottom: 1px solid #E9F1EB !important; }
-  .d-logo-wrap { width: 112px !important; }
-  .d-hris-tag { font-size: 10px !important; color: #007850 !important; background: #EAF3ED !important; border-radius: 4px !important; padding: 2px 6px !important; }
-  .d-nav { gap: 2px !important; }
-  .rh-nav-section { padding: 16px 12px 5px !important; color: #6E8579 !important; font-size: 10px !important; font-weight: 650 !important; letter-spacing: .55px !important; }
-  .d-nav-item {
-    min-height: 36px !important; padding: 7px 10px !important; gap: 10px !important;
-    border-radius: 6px !important; background: transparent !important; box-shadow: none !important;
-    color: #44564C !important; font-size: 13px !important; font-weight: 400 !important;
-  }
-  .d-nav-item:hover { background: #F5F2ED !important; color: #007850 !important; }
-  .d-nav-item.active { background: #E7F2EA !important; color: #007850 !important; font-weight: 600 !important; }
-  .d-icon { width: 20px !important; height: 20px !important; min-width: 20px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; }
-  .d-icon svg { width: 18px !important; height: 18px !important; filter: grayscale(1) saturate(.2) !important; opacity: .78 !important; }
-  .rh-placeholder-link .d-icon { width: 20px !important; height: 20px !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; font-size: 16px !important; filter: grayscale(1) !important; }
-  .rh-placeholder-link > span:last-child { font-size: 13px !important; }
-  .desktop-topbar { left: 0 !important; height: 56px !important; padding: 0 24px !important; background: #FFFFFF !important; border-bottom: 1px solid #E1EBE4 !important; box-shadow: none !important; }
-  .d-company-title { margin-left: 100px !important; color: #1F3A2B !important; font-size: 14px !important; }
-  .d-company-badge { background: #EAF3ED !important; color: #007850 !important; border-radius: 4px !important; font-size: 10px !important; }
-  .d-top-search { border: 1px solid #DEE9E1 !important; border-radius: 6px !important; box-shadow: none !important; }
-  main, .main-content, #mainContent { margin-left: 224px !important; }
-  .desktop-home-container { max-width: none !important; padding: 24px 28px !important; }
-  .rh-placeholder-card { border-radius: 8px !important; border-color: #DFEAE2 !important; box-shadow: 0 8px 26px rgba(0,50,33,.12) !important; }
 }
 
 .ad-evidence-state { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; width:100%; min-height:120px; padding:16px; text-align:center; color:#587164; font-size:12px; box-sizing:border-box; }
@@ -2965,14 +2549,12 @@ body.rh-desk-on .rk-formula-footer{position:sticky;bottom:0;z-index:4;padding:12
 </style>
 
 <style id="rh-ui-audit-20261105">
-  #desktopSidebar .d-logo-wrap,
   #s-login .rh-login-logo-wrap,
   #s-login .rh-lg-brand .rh-lg-logo,
   .rk-brand .rk-logo {
     background:#007850 !important;
     border-color:rgba(255,255,255,.18) !important;
   }
-  #desktopSidebar .d-logo-wrap { padding:7px 9px; border-radius:12px; }
   #s-login .rh-login-logo-wrap { padding:8px 10px; border-radius:14px; }
   #s-login .rh-login-logo-wrap img { display:block; width:100%; height:auto; }
   #s-login .rh-lg-brand .rh-lg-logo { box-shadow:0 10px 24px rgba(0,30,20,.25); }
@@ -3196,230 +2778,6 @@ body.rh-desk-on .rk-appr-select-row input[type=checkbox],body.rh-desk-on .rk-app
 <body>
 <div id="rhLimitedAccess" role="status" aria-live="polite">Akses terbatas</div>
 
-<!-- Desktop Navigation Sidebar -->
-<aside class="desktop-sidebar" id="desktopSidebar" style="">
-  <div class="d-brand">
-    <div class="d-logo-wrap">
-      <img src="assets/reholz-logo-white.png" alt="ReHolz" style="display:block;width:100%;height:auto">
-    </div>
-    <span class="d-hris-tag">HRIS</span>
-  </div>
-  <nav class="d-nav">
-    <button class="d-nav-item" data-scr="s-home" onclick="go('s-home')">
-      <span class="d-icon"><svg viewBox="0 0 36 36" width="34" height="34" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <linearGradient id="wd_hm" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4CAF7F"></stop><stop offset="50%" stop-color="#0E7A50"></stop><stop offset="100%" stop-color="#004C33"></stop></linearGradient>
-      <linearGradient id="lf_hm" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#60D286"></stop><stop offset="100%" stop-color="#00603F"></stop></linearGradient>
-      <filter id="sh_hm" x="-15%" y="-15%" width="130%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="1.2" flood-color="#00351F" flood-opacity="0.32"></feDropShadow></filter>
-    </defs>
-    <!-- 3D Wood Cabin / Home Base -->
-    <path d="M18 5L5.5 15.5 8 17.5 9 16.5V29C9 30.1 9.9 31 11 31H25C26.1 31 27 30.1 27 29V16.5L28 17.5 30.5 15.5 18 5Z" fill="url(#wd_hm)" filter="url(#sh_hm)"></path>
-    <!-- Wood plank grain lines -->
-    <path d="M10 21H26M10 25H26" stroke="#7CC9A4" stroke-width="0.6" opacity="0.45" stroke-dasharray="3 2"></path>
-    <!-- Parchment Inset Door & Window -->
-    <rect x="14.5" y="20.5" width="7" height="10.5" rx="2" fill="#F2F9F4"></rect>
-    <rect x="16" y="22.5" width="4" height="8.5" rx="1" fill="#007850" opacity="0.85"></rect>
-    <circle cx="19.2" cy="27" r="0.6" fill="#EDF6F0"></circle>
-    <!-- Attic Window -->
-    <circle cx="18" cy="13.5" r="2.6" fill="#F2F9F4" stroke="#007850" stroke-width="0.8"></circle>
-    <path d="M18 11.2V15.8M15.7 13.5H20.3" stroke="#007850" stroke-width="0.7"></path>
-    <!-- 3D Organic Leaf on Roof Peak -->
-    <path d="M22 3.5C25.2 3.5 28.5 5.8 27.8 9.8C24.4 10.5 21 9.1 20.2 6.4C20.6 5.2 21.2 4 22 3.5Z" fill="url(#lf_hm)" filter="url(#sh_hm)"></path>
-    <path d="M20 7.2C22.2 6.8 24.8 5.4 26 3.8" stroke="#B8F0CC" stroke-width="0.8" stroke-linecap="round"></path>
-    <circle cx="24.8" cy="5.2" r="0.6" fill="#FFFFFF" opacity="0.85"></circle>
-  </svg></span>
-      <span>Beranda</span>
-    </button>
-    <button class="d-nav-item" data-scr="s-emp" onclick="go('s-emp');loadEmployees()">
-      <span class="d-icon"><svg viewBox="0 0 36 36" width="34" height="34" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <linearGradient id="wd6" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4CAF7F"></stop><stop offset="50%" stop-color="#0E7A50"></stop><stop offset="100%" stop-color="#004C33"></stop></linearGradient>
-      <linearGradient id="lf6" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#60D286"></stop><stop offset="100%" stop-color="#00603F"></stop></linearGradient>
-      <filter id="sh6" x="-15%" y="-15%" width="130%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="1.2" flood-color="#00351F" flood-opacity="0.32"></feDropShadow></filter>
-    </defs>
-    <!-- 3D Wood Shield Team Base -->
-    <rect x="4.5" y="4.5" width="27" height="27" rx="7" fill="#EAF4EC" stroke="url(#wd6)" stroke-width="2.2" filter="url(#sh6)"></rect>
-    <!-- Team figures -->
-    <path d="M22 25v-1.4a4.2 4.2 0 00-4.2-4.2h-6a4.2 4.2 0 00-4.2 4.2V25" stroke="#007850" stroke-width="1.8" stroke-linecap="round" fill="#E4F2E8"></path>
-    <circle cx="14.8" cy="12.8" r="3.8" stroke="#007850" stroke-width="1.8" fill="#E4F2E8"></circle>
-    <path d="M28 25v-1.2a4.2 4.2 0 00-3.4-4.1" stroke="#007850" stroke-width="1.6" stroke-linecap="round"></path>
-    <circle cx="23" cy="12.2" r="3.1" stroke="#007850" stroke-width="1.6"></circle>
-    <!-- 3D Leaf Wreath Accent -->
-    <path d="M26 4.5c2.4 0 4.8 2.8 4 5.8-2.6.5-5-.9-5.8-3 .3-1.1 1-2.2 1.8-2.8z" fill="url(#lf6)" filter="url(#sh6)"></path>
-    <path d="M24.5 8c2-.4 3.8-1.5 5-2.5" stroke="#B8F0CC" stroke-width="0.8" stroke-linecap="round"></path>
-  </svg></span>
-      <span>Karyawan</span>
-    </button>
-    <button class="d-nav-item" data-scr="s-log" onclick="go('s-log');loadLog()">
-      <span class="d-icon"><svg viewBox="0 0 36 36" width="34" height="34" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <linearGradient id="wd1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4CAF7F"></stop><stop offset="50%" stop-color="#0E7A50"></stop><stop offset="100%" stop-color="#004C33"></stop></linearGradient>
-      <linearGradient id="lf1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#60D286"></stop><stop offset="100%" stop-color="#00603F"></stop></linearGradient>
-      <filter id="sh1" x="-15%" y="-15%" width="130%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="1.2" flood-color="#00351F" flood-opacity="0.32"></feDropShadow></filter>
-    </defs>
-    <!-- 3D Wood Tablet -->
-    <rect x="6.5" y="4" width="23" height="28" rx="4.5" fill="url(#wd1)" filter="url(#sh1)"></rect>
-    <!-- Wood grain subtle lines -->
-    <path d="M8 10h20M8 18h20M8 26h20" stroke="#7CC9A4" stroke-width="0.6" opacity="0.45" stroke-dasharray="3 2"></path>
-    <!-- Inner parchment -->
-    <rect x="8.5" y="6" width="19" height="24" rx="3" fill="#F2F9F4"></rect>
-    <!-- Clock & Check -->
-    <circle cx="18" cy="15" r="5.8" fill="#EAF4EC" stroke="#007850" stroke-width="1.6"></circle>
-    <path d="M18 12.2v3.2l2.4 1.4" stroke="#007850" stroke-width="1.6" stroke-linecap="round"></path>
-    <circle cx="21.5" cy="23.5" r="3.8" fill="#007850"></circle>
-    <path d="M19.8 23.5l1.2 1.2 2.4-2.4" stroke="#F2F9F4" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"></path>
-    <!-- 3D Organic Leaf -->
-    <path d="M23 3c3 0 6.5 2.5 5.5 6.5-3.5.8-7-.8-7.8-3.5.4-1.2 1-2.5 2.3-3z" fill="url(#lf1)" filter="url(#sh1)"></path>
-    <path d="M21 7c2.2-.4 4.8-1.8 6-3.2" stroke="#B8F0CC" stroke-width="0.8" stroke-linecap="round"></path>
-    <circle cx="25.5" cy="5.2" r="0.6" fill="#FFFFFF" opacity="0.85"></circle>
-  </svg></span>
-      <span>Presensi &amp; Riwayat</span>
-    </button>
-    <button class="d-nav-item" data-scr="s-cuti" onclick="go('s-cuti');openCutiListTab()">
-      <span class="d-icon"><svg viewBox="0 0 36 36" width="34" height="34" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <linearGradient id="wd3" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#66BD92"></stop><stop offset="50%" stop-color="#178A5D"></stop><stop offset="100%" stop-color="#00553A"></stop></linearGradient>
-      <linearGradient id="lf3" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#62D489"></stop><stop offset="100%" stop-color="#00603F"></stop></linearGradient>
-      <filter id="sh3" x="-15%" y="-15%" width="130%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="1.2" flood-color="#00351F" flood-opacity="0.32"></feDropShadow></filter>
-    </defs>
-    <!-- 3D Wood Suitcase / Board -->
-    <rect x="5.5" y="6" width="25" height="24" rx="4.5" fill="url(#wd3)" filter="url(#sh3)"></rect>
-    <path d="M7 13h22M7 21h22" stroke="#8AD0AE" stroke-width="0.6" opacity="0.4"></path>
-    <rect x="7.5" y="8" width="21" height="20" rx="3" fill="#F2F9F4"></rect>
-    <path d="M12 5v3.5M24 5v3.5M7.5 13.5h21" stroke="#007850" stroke-width="1.6" stroke-linecap="round"></path>
-    <circle cx="13.5" cy="20.5" r="3.6" fill="#F1C582" stroke="#B77932" stroke-width="1.2"></circle>
-    <!-- 3D Tropical Leaf -->
-    <path d="M16 25c2.5-4.5 7-6.5 11.5-5.5-1.2 4.5-4.8 8-9.5 8-.8 0-1.5-.9-2-2.5z" fill="url(#lf3)" filter="url(#sh3)"></path>
-    <path d="M17 24.5c3-1.8 6.5-2.2 9.5-1.6" stroke="#B8F0CC" stroke-width="0.8" stroke-linecap="round"></path>
-    <path d="M21 17.5c2.8-2.2 6.8-2 8 1.2-2.2 2-5.5 2-8-1.2z" fill="url(#lf3)" opacity="0.92"></path>
-  </svg></span>
-      <span>Time Off &amp; Izin</span>
-    </button>
-    <button class="d-nav-item" data-scr="s-loc" onclick="go('s-loc');loadLokasiKantor()">
-      <span class="d-icon"><svg viewBox="0 0 36 36" width="34" height="34" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <linearGradient id="wd7" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4CAF7F"></stop><stop offset="50%" stop-color="#0E7A50"></stop><stop offset="100%" stop-color="#004C33"></stop></linearGradient>
-      <linearGradient id="lf7" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#60D286"></stop><stop offset="100%" stop-color="#00603F"></stop></linearGradient>
-      <filter id="sh7" x="-15%" y="-15%" width="130%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="1.2" flood-color="#00351F" flood-opacity="0.32"></feDropShadow></filter>
-    </defs>
-    <!-- 3D Wood Map Plaque -->
-    <rect x="4.5" y="4.5" width="27" height="27" rx="7" fill="#EAF4EC" stroke="url(#wd7)" stroke-width="2.2" filter="url(#sh7)"></rect>
-    <path d="M18 29s-8-6.5-8-13a8 8 0 0116 0c0 6.5-8 13-8 13z" fill="#F2F9F4" stroke="#007850" stroke-width="1.8" filter="url(#sh7)"></path>
-    <circle cx="18" cy="15.5" r="3.2" fill="#007850"></circle>
-    <!-- 3D Organic Leaf -->
-    <path d="M22 4.5c2.8 0 5.6 2.8 5 6.2-3.4.6-6.2-1-7-3.4.4-1.3 1.2-2.5 2-2.8z" fill="url(#lf7)" filter="url(#sh7)"></path>
-    <path d="M20 7.8c2.2 0 4.2-1.2 5.6-2.4" stroke="#B8F0CC" stroke-width="0.8" stroke-linecap="round"></path>
-  </svg></span>
-      <span>Lokasi Kantor</span>
-    </button>
-    
-    <div class="rh-nav-section">MANAJEMEN SDM</div>
-    <button class="d-nav-item rh-placeholder-link" onclick="showHrPlaceholder('Daftar Karyawan','Karyawan','Daftar karyawan dan informasi profil.');"><span class="d-icon">👥</span><span>Daftar Karyawan</span></button>
-    <button class="d-nav-item rh-placeholder-link" onclick="showHrPlaceholder('Perencanaan Tenaga Kerja','Karyawan','Perencanaan kebutuhan tenaga kerja.');"><span class="d-icon">📊</span><span>Perencanaan Tenaga Kerja</span></button>
-    <button class="d-nav-item rh-placeholder-link" onclick="showHrPlaceholder('Karyawan Baru & Orientasi','Karyawan','Pengajuan dan proses karyawan baru.');"><span class="d-icon">🌱</span><span>Karyawan Baru &amp; Orientasi</span></button>
-    <button class="d-nav-item rh-placeholder-link" onclick="showHrPlaceholder('Surat Peringatan Karyawan','Karyawan','Riwayat surat peringatan karyawan.');"><span class="d-icon">📄</span><span>Surat Peringatan Karyawan</span></button>
-    <div class="rh-nav-section">WAKTU &amp; PRESENSI</div>
-    <button class="d-nav-item rh-placeholder-link" onclick="showHrPlaceholder('Jadwal &amp; Shift','Time','Work schedule, shift, and calendar management.');"><span class="d-icon">🗓️</span><span>Jadwal &amp; Shift</span></button>
-    <button class="d-nav-item rh-placeholder-link" onclick="showHrPlaceholder('Lembur','Waktu & Presensi','Pengajuan lembur, catatan, dan persetujuan.');"><span class="d-icon">⏱️</span><span>Lembur</span></button>
-    <div class="rh-nav-section">REKRUTMEN</div>
-    <button class="d-nav-item rh-placeholder-link" onclick="showHrPlaceholder('Ringkasan Rekrutmen','Rekrutmen','Ringkasan lowongan dan proses rekrutmen.');"><span class="d-icon">🧭</span><span>Ringkasan Rekrutmen</span></button>
-    <button class="d-nav-item rh-placeholder-link" onclick="showHrPlaceholder('Lowongan Kerja','Rekrutmen','Pengelolaan lowongan kerja.');"><span class="d-icon">💼</span><span>Lowongan Kerja</span></button>
-    <button class="d-nav-item rh-placeholder-link" onclick="showHrPlaceholder('Kandidat','Rekrutmen','Basis data kandidat dan tahapan rekrutmen.');"><span class="d-icon">🧑‍💼</span><span>Kandidat</span></button>
-    <button class="d-nav-item rh-placeholder-link" onclick="showHrPlaceholder('Kalender Rekrutmen','Rekrutmen','Jadwal wawancara dan kegiatan rekrutmen.');"><span class="d-icon">📅</span><span>Kalender Rekrutmen</span></button>
-    <div class="rh-nav-section">KEUANGAN &amp; PRODUKTIVITAS</div>
-    <button class="d-nav-item rh-placeholder-link" onclick="showHrPlaceholder('Penggajian','Keuangan','Penggajian, komponen gaji, dan periode penggajian.');"><span class="d-icon">💰</span><span>Penggajian</span></button>
-    <button class="d-nav-item rh-placeholder-link" onclick="showHrPlaceholder('Penggantian Biaya','Keuangan','Pengajuan penggantian biaya dan persetujuan.');"><span class="d-icon">🧾</span><span>Penggantian Biaya</span></button>
-    <button class="d-nav-item rh-placeholder-link" onclick="showHrPlaceholder('Kasbon &amp; Pinjaman','Keuangan','Data kasbon dan pinjaman karyawan.');"><span class="d-icon">🏦</span><span>Kasbon &amp; Pinjaman</span></button>
-    <div class="rh-nav-section">PERUSAHAAN</div>
-    <button class="d-nav-item rh-placeholder-link" onclick="showHrPlaceholder('Aset Perusahaan','Perusahaan','Inventaris aset dan penanggung jawab.');"><span class="d-icon">📦</span><span>Aset</span></button>
-    <button class="d-nav-item rh-placeholder-link" onclick="showHrPlaceholder('Pengumuman','Perusahaan','Pengumuman internal perusahaan.');"><span class="d-icon">📣</span><span>Pengumuman</span></button>
-    <button class="d-nav-item rh-placeholder-link" onclick="showHrPlaceholder('Aktivitas &amp; Notifikasi','Perusahaan','Log aktivitas dan notifikasi.');"><span class="d-icon">🔔</span><span>Aktivitas &amp; Notifikasi</span></button>
-    <button class="d-nav-item rh-placeholder-link" onclick="showHrPlaceholder('Berkas Perusahaan','Perusahaan','Dokumen dan berkas bersama perusahaan.');"><span class="d-icon">📁</span><span>Berkas</span></button>
-    <button class="d-nav-item rh-placeholder-link" onclick="showHrPlaceholder('Pembuat Laporan','Perusahaan','Pembuatan laporan HR dan ekspor data.');"><span class="d-icon">📈</span><span>Pembuat Laporan</span></button>
-    <button class="d-nav-item" data-scr="s-inbox" onclick="go('s-inbox');loadInbox()">
-      <span class="d-icon"><svg viewBox="0 0 36 36" width="34" height="34" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <linearGradient id="wd_in" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4CAF7F"></stop><stop offset="50%" stop-color="#0E7A50"></stop><stop offset="100%" stop-color="#004C33"></stop></linearGradient>
-      <linearGradient id="lf_in" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#60D286"></stop><stop offset="100%" stop-color="#00603F"></stop></linearGradient>
-      <filter id="sh_in" x="-15%" y="-15%" width="130%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="1.2" flood-color="#00351F" flood-opacity="0.32"></feDropShadow></filter>
-    </defs>
-    <!-- 3D Wood Tray -->
-    <path d="M6 13C6 11.3 7.3 10 9 10H27C28.7 10 30 11.3 30 13V26C30 27.7 28.7 29 27 29H9C7.3 29 6 27.7 6 26V13Z" fill="url(#wd_in)" filter="url(#sh_in)"></path>
-    <!-- Front cutout for inbox tray -->
-    <path d="M6 17H12L14.5 21H21.5L24 17H30V26C30 27.7 28.7 29 27 29H9C7.3 29 6 27.7 6 26V17Z" fill="#007850" opacity="0.4"></path>
-    <!-- Wood grain subtle lines -->
-    <path d="M8 14H28M8 26H28" stroke="#7CC9A4" stroke-width="0.6" opacity="0.45" stroke-dasharray="3 2"></path>
-    <!-- Inset Document / Envelope Sheet -->
-    <rect x="9.5" y="6" width="17" height="15" rx="2" fill="#F2F9F4"></rect>
-    <line x1="12.5" y1="9.5" x2="23.5" y2="9.5" stroke="#007850" stroke-width="1.3" stroke-linecap="round"></line>
-    <line x1="12.5" y1="13" x2="20.5" y2="13" stroke="#5FB88B" stroke-width="1.3" stroke-linecap="round"></line>
-    <!-- Tray front lip border -->
-    <path d="M6 17H12.5L14.5 21H21.5L23.5 17H30" stroke="#F2F9F4" stroke-width="1.4" stroke-linecap="round"></path>
-    <!-- 3D Organic Leaf -->
-    <path d="M23 3C26 3 29 5.2 28.2 9C25 9.7 21.6 8.4 20.8 5.8C21.2 4.6 22 3.4 23 3Z" fill="url(#lf_in)" filter="url(#sh_in)"></path>
-    <path d="M21 6.8C23.2 6.4 25.8 5 27 3.5" stroke="#B8F0CC" stroke-width="0.8" stroke-linecap="round"></path>
-    <circle cx="25.5" cy="5" r="0.6" fill="#FFFFFF" opacity="0.85"></circle>
-  </svg></span>
-      <span>Notifikasi</span>
-      <span class="d-badge" id="dInboxBadge" style="display:none">0</span>
-    </button>
-    <button class="d-nav-item" data-scr="s-akun" onclick="go('s-akun')">
-      <span class="d-icon"><svg viewBox="0 0 36 36" width="34" height="34" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <linearGradient id="wd8" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4CAF7F"></stop><stop offset="50%" stop-color="#0E7A50"></stop><stop offset="100%" stop-color="#004C33"></stop></linearGradient>
-      <linearGradient id="lf8" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#60D286"></stop><stop offset="100%" stop-color="#00603F"></stop></linearGradient>
-      <filter id="sh8" x="-15%" y="-15%" width="130%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="1.2" flood-color="#00351F" flood-opacity="0.32"></feDropShadow></filter>
-    </defs>
-    <!-- 3D Wood Crest Shield -->
-    <rect x="4.5" y="4.5" width="27" height="27" rx="7" fill="#EAF4EC" stroke="url(#wd8)" stroke-width="2.2" filter="url(#sh8)"></rect>
-    <path d="M18 7.5l8 3.6v6.8c0 5.8-4.2 9.8-8 11.8-3.8-2-8-6-8-11.8v-6.8l8-3.6z" fill="#F2F9F4" stroke="#00553A" stroke-width="1.8" filter="url(#sh8)"></path>
-    <path d="M14 17.5l2.8 2.8 5.4-5.4" stroke="#007850" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
-    <!-- 3D Leaf Laurel -->
-    <path d="M24 4.5c2.4 0 4.8 2.4 4.2 5.6-2.8.4-5.2-1.2-5.8-3.2.2-1.1.8-2 1.6-2.4z" fill="url(#lf8)" filter="url(#sh8)"></path>
-    <path d="M22.5 7.8c1.8 0 3.8-1.2 5-2.2" stroke="#B8F0CC" stroke-width="0.8" stroke-linecap="round"></path>
-  </svg></span>
-      <span>Akun &amp; Profil</span>
-    </button>
-  </nav>
-  <div style="padding-top:14px;border-top:1px solid var(--line-subtle);display:flex;align-items:center;justify-content:space-between">
-    <div style="display:flex;flex-direction:column;gap:3px">
-
-    </div>
-    <button onclick="doLogout()" style="background:none;border:none;color:#8F4232;font-size:12px;font-weight:700;cursor:pointer">Keluar</button>
-  </div>
-</aside>
-
-<!-- Desktop Topbar Header -->
-<header class="desktop-topbar" id="desktopTopbar" style="">
-  <div class="d-company-title">
-    <span>REHOLZ - LUCEO</span>
-    <span class="d-company-badge">More-Than-Wood</span>
-  </div>
-  <div class="d-top-search">
-    <svg class="d-search-ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#007850" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="11" cy="11" r="8"></circle>
-      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-    </svg>
-    <input type="text" placeholder="Cari karyawan, presensi, Time Off..." id="desktopSearchInput" oninput="if(typeof renderKarList === 'function' &amp;&amp; S.curScr === 's-emp') { karSearch = this.value; renderKarList(); }">
-  </div>
-  <div class="d-top-user">
-    <button class="btn btn-ghost" onclick="go('s-inbox');loadInbox()" style="padding:6px 10px;position:relative" title="Notifikasi">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#007850" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-      </svg>
-      <span id="dNotifDot" style="display:none;position:absolute;top:4px;right:6px;width:7px;height:7px;border-radius:50%;background:#8F4232"></span>
-    </button>
-    <div class="d-user-chip" onclick="go('s-akun')">
-      <div class="d-user-ava" id="dUserAva">SH</div>
-      <div class="d-user-info">
-        <span class="d-user-name" id="dUserName">Samsul Hariyadi</span>
-        <span class="d-user-role" id="dUserRole">ADMIN</span>
-      </div>
-    </div>
-  </div>
-</header>
-
 <div id="booterr" style="display:none;position:fixed;top:0;left:0;right:0;z-index:9999;background:#8F4232;color:#fff;padding:10px 14px;font-size:13px"></div>
 <script>
 window.__APP_BOOTED = false;
@@ -3477,214 +2835,13 @@ window.__APP_PREPARING_ASSETS = true;
 <!-- Screen Home -->
 <section id="s-home" class="scr">
   <div class="wrap">
-    <!-- Desktop Dashboard Header (Talenta Style with ReHolz Eco-Craft Theme) -->
-    <div class="desktop-only-block d-welcome-header">
-      <div>
-        <div class="d-welcome-title">Selamat datang, <span id="homeGreetName"></span>!</div>
-        <div class="d-welcome-sub" id="dWelcomeSub">Memuat tanggal... • Portal HRIS ReHolz - LUCEO</div>
-        <div class="d-shortcuts">
-          
-          <button class="d-shortcut-btn" onclick="openSheet('shAjukan')">
-            <span class="d-btn-ic"><svg viewBox="0 0 36 36" width="34" height="34" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <linearGradient id="wd_aj" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4CAF7F"></stop><stop offset="50%" stop-color="#0E7A50"></stop><stop offset="100%" stop-color="#004C33"></stop></linearGradient>
-      <linearGradient id="lf_aj" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#60D286"></stop><stop offset="100%" stop-color="#00603F"></stop></linearGradient>
-      <filter id="sh_aj" x="-15%" y="-15%" width="130%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="1.2" flood-color="#00351F" flood-opacity="0.32"></feDropShadow></filter>
-    </defs>
-    <!-- 3D Wood Clipboard -->
-    <rect x="7" y="5.5" width="22" height="26" rx="4.5" fill="url(#wd_aj)" filter="url(#sh_aj)"></rect>
-    <!-- Grain lines -->
-    <path d="M8 12H28M8 20H28M8 28H28" stroke="#7CC9A4" stroke-width="0.6" opacity="0.45" stroke-dasharray="3 2"></path>
-    <!-- Paper insert -->
-    <rect x="9.5" y="8" width="17" height="21" rx="2.5" fill="#F2F9F4"></rect>
-    <!-- Top metal clip -->
-    <rect x="13" y="3.5" width="10" height="4.5" rx="1.5" fill="#7CC9A4" stroke="#004C33" stroke-width="1"></rect>
-    <circle cx="18" cy="5.5" r="1" fill="#F2F9F4"></circle>
-    <!-- Plus / Action Symbol -->
-    <circle cx="18" cy="18.5" r="6" fill="#E4F2E8" stroke="#007850" stroke-width="1.2"></circle>
-    <path d="M18 15V22M14.5 18.5H21.5" stroke="#007850" stroke-width="1.8" stroke-linecap="round"></path>
-    <!-- 3D Organic Leaf -->
-    <path d="M23 2.5C26 2.5 29 4.8 28.2 8.5C25 9.2 21.6 7.8 20.8 5.2C21.2 4 22 2.9 23 2.5Z" fill="url(#lf_aj)" filter="url(#sh_aj)"></path>
-    <path d="M21 6.2C23.2 5.8 25.8 4.4 27 2.9" stroke="#B8F0CC" stroke-width="0.8" stroke-linecap="round"></path>
-  </svg></span>
-            <span>Ajukan Time Off</span>
-          </button>
-          <button class="d-shortcut-btn" onclick="go('s-log');loadLog()">
-            <span class="d-btn-ic"><svg viewBox="0 0 36 36" width="34" height="34" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <linearGradient id="wd2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#57B488"></stop><stop offset="50%" stop-color="#178A5D"></stop><stop offset="100%" stop-color="#004C33"></stop></linearGradient>
-      <linearGradient id="lf2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#60D286"></stop><stop offset="100%" stop-color="#00603F"></stop></linearGradient>
-      <filter id="sh2" x="-15%" y="-15%" width="130%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="1.2" flood-color="#00351F" flood-opacity="0.32"></feDropShadow></filter>
-    </defs>
-    <!-- 3D Wood Ledger Calendar -->
-    <rect x="5" y="5.5" width="26" height="25" rx="4.5" fill="url(#wd2)" filter="url(#sh2)"></rect>
-    <path d="M6 13h24M6 21h24" stroke="#7CC9A4" stroke-width="0.6" opacity="0.4"></path>
-    <rect x="7" y="7.5" width="22" height="21" rx="3" fill="#F2F9F4"></rect>
-    <path d="M11 4.5v3M25 4.5v3M7 12.5h22" stroke="#007850" stroke-width="1.6" stroke-linecap="round"></path>
-    <!-- Check rows -->
-    <path d="M10.5 17.5l1.8 1.8 4-4" stroke="#007850" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
-    <line x1="19" y1="17.5" x2="24.5" y2="17.5" stroke="#5FB88B" stroke-width="1.5" stroke-linecap="round"></line>
-    <path d="M10.5 23l1.8 1.8 4-4" stroke="#007850" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
-    <line x1="19" y1="23" x2="24.5" y2="23" stroke="#5FB88B" stroke-width="1.5" stroke-linecap="round"></line>
-    <!-- 3D Organic Leaf -->
-    <path d="M25 3.5c3 0 6 2.5 5.2 6.2-3.4.7-6.8-.7-7.6-3.3.4-1.2 1.1-2.4 2.4-2.9z" fill="url(#lf2)" filter="url(#sh2)"></path>
-    <path d="M23 7.2c2.2-.4 4.5-1.6 5.8-3" stroke="#B8F0CC" stroke-width="0.8" stroke-linecap="round"></path>
-  </svg></span>
-            <span>Riwayat Presensi</span>
-          </button>
-          <button class="d-shortcut-btn" onclick="go('s-emp');loadEmployees()">
-            <span class="d-btn-ic"><svg viewBox="0 0 36 36" width="34" height="34" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <linearGradient id="wd6" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4CAF7F"></stop><stop offset="50%" stop-color="#0E7A50"></stop><stop offset="100%" stop-color="#004C33"></stop></linearGradient>
-      <linearGradient id="lf6" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#60D286"></stop><stop offset="100%" stop-color="#00603F"></stop></linearGradient>
-      <filter id="sh6" x="-15%" y="-15%" width="130%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="1.2" flood-color="#00351F" flood-opacity="0.32"></feDropShadow></filter>
-    </defs>
-    <!-- 3D Wood Shield Team Base -->
-    <rect x="4.5" y="4.5" width="27" height="27" rx="7" fill="#EAF4EC" stroke="url(#wd6)" stroke-width="2.2" filter="url(#sh6)"></rect>
-    <!-- Team figures -->
-    <path d="M22 25v-1.4a4.2 4.2 0 00-4.2-4.2h-6a4.2 4.2 0 00-4.2 4.2V25" stroke="#007850" stroke-width="1.8" stroke-linecap="round" fill="#E4F2E8"></path>
-    <circle cx="14.8" cy="12.8" r="3.8" stroke="#007850" stroke-width="1.8" fill="#E4F2E8"></circle>
-    <path d="M28 25v-1.2a4.2 4.2 0 00-3.4-4.1" stroke="#007850" stroke-width="1.6" stroke-linecap="round"></path>
-    <circle cx="23" cy="12.2" r="3.1" stroke="#007850" stroke-width="1.6"></circle>
-    <!-- 3D Leaf Wreath Accent -->
-    <path d="M26 4.5c2.4 0 4.8 2.8 4 5.8-2.6.5-5-.9-5.8-3 .3-1.1 1-2.2 1.8-2.8z" fill="url(#lf6)" filter="url(#sh6)"></path>
-    <path d="M24.5 8c2-.4 3.8-1.5 5-2.5" stroke="#B8F0CC" stroke-width="0.8" stroke-linecap="round"></path>
-  </svg></span>
-            <span>Daftar Karyawan</span>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Desktop Stats Row -->
-    <div class="desktop-only-block d-stats-row">
-      <div class="d-stat-box">
-        <div class="d-stat-lbl">Status Karyawan</div>
-        <div class="d-stat-num">31</div>
-        <div class="d-stat-detail">Permanent Employees: <b>6 (19.4%)</b> • Contract: <b>25 (80.6%)</b></div>
-      </div>
-      <div class="d-stat-box">
-        <div class="d-stat-lbl">Today’s Attendance</div>
-        <div class="d-stat-num" style="color:#007850">28 <span style="font-size:16px;color:#007850;font-weight:600">/ 31</span></div>
-        <div class="d-stat-detail">Present: <b>28</b> • Time Off: <b>1</b> • Excused Absence / Holiday: <b>2</b></div>
-      </div>
-      <div class="d-stat-box">
-        <div class="d-stat-lbl">Job Level</div>
-        <div class="d-stat-num">31</div>
-        <div class="d-stat-detail">Supervisor: <b>6</b> • Staff: <b>22</b> • Manager: <b>3</b></div>
-      </div>
-    </div>
-
-    <!-- Desktop Announcement & Time Off Balance Widgets -->
-    <div class="desktop-only-block" style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:22px">
-      <!-- Announcement Card -->
-      <div class="card" style="padding:20px 22px">
-        <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line-subtle);padding-bottom:12px;margin-bottom:14px">
-          <b style="font-size:14.5px;color:#007850;display:flex;align-items:center;gap:8px">
-            <span class="d-card-ic"><svg viewBox="0 0 36 36" width="34" height="34" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <linearGradient id="wd_in" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4CAF7F"></stop><stop offset="50%" stop-color="#0E7A50"></stop><stop offset="100%" stop-color="#004C33"></stop></linearGradient>
-      <linearGradient id="lf_in" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#60D286"></stop><stop offset="100%" stop-color="#00603F"></stop></linearGradient>
-      <filter id="sh_in" x="-15%" y="-15%" width="130%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="1.2" flood-color="#00351F" flood-opacity="0.32"></feDropShadow></filter>
-    </defs>
-    <!-- 3D Wood Tray -->
-    <path d="M6 13C6 11.3 7.3 10 9 10H27C28.7 10 30 11.3 30 13V26C30 27.7 28.7 29 27 29H9C7.3 29 6 27.7 6 26V13Z" fill="url(#wd_in)" filter="url(#sh_in)"></path>
-    <!-- Front cutout for inbox tray -->
-    <path d="M6 17H12L14.5 21H21.5L24 17H30V26C30 27.7 28.7 29 27 29H9C7.3 29 6 27.7 6 26V17Z" fill="#007850" opacity="0.4"></path>
-    <!-- Wood grain subtle lines -->
-    <path d="M8 14H28M8 26H28" stroke="#7CC9A4" stroke-width="0.6" opacity="0.45" stroke-dasharray="3 2"></path>
-    <!-- Inset Document / Envelope Sheet -->
-    <rect x="9.5" y="6" width="17" height="15" rx="2" fill="#F2F9F4"></rect>
-    <line x1="12.5" y1="9.5" x2="23.5" y2="9.5" stroke="#007850" stroke-width="1.3" stroke-linecap="round"></line>
-    <line x1="12.5" y1="13" x2="20.5" y2="13" stroke="#5FB88B" stroke-width="1.3" stroke-linecap="round"></line>
-    <!-- Tray front lip border -->
-    <path d="M6 17H12.5L14.5 21H21.5L23.5 17H30" stroke="#F2F9F4" stroke-width="1.4" stroke-linecap="round"></path>
-    <!-- 3D Organic Leaf -->
-    <path d="M23 3C26 3 29 5.2 28.2 9C25 9.7 21.6 8.4 20.8 5.8C21.2 4.6 22 3.4 23 3Z" fill="url(#lf_in)" filter="url(#sh_in)"></path>
-    <path d="M21 6.8C23.2 6.4 25.8 5 27 3.5" stroke="#B8F0CC" stroke-width="0.8" stroke-linecap="round"></path>
-    <circle cx="25.5" cy="5" r="0.6" fill="#FFFFFF" opacity="0.85"></circle>
-  </svg></span>
-            <span>Pengumuman &amp; Kebijakan Perusahaan</span>
-          </b>
-          <span style="font-size:11.5px;color:#007850;font-weight:700;background:#EDF6F0;padding:3px 10px;border-radius:12px">Info ReHolz</span>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:12px">
-          <div style="background:#F4FAF6;border:1px solid var(--line);border-radius:14px;padding:14px 16px">
-            <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--txt-muted);margin-bottom:4px">
-              <b>DIANA ANITA SARI • HR GA MANAGER</b>
-              <span>20 Dec 2025</span>
-            </div>
-            <b style="font-size:13px;color:#007850">Jadwal Operasional Akhir Tahun &amp; Hari Libur Perusahaan</b>
-            <p style="font-size:12px;color:#3E5A48;margin-top:4px;line-height:1.4">Operasional pabrik dan kantor pusat ReHolz mengikuti panduan Time Off terlampir.</p>
-          </div>
-          <div style="background:#F4FAF6;border:1px solid var(--line);border-radius:14px;padding:14px 16px">
-            <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--txt-muted);margin-bottom:4px">
-              <b>DIANA ANITA SARI • HR GA MANAGER</b>
-              <span>9 Jan 2026</span>
-            </div>
-            <b style="font-size:13px;color:#007850">Panduan Presensi Face ID &amp; GPS Pabrik</b>
-            <p style="font-size:12px;color:#3E5A48;margin-top:4px;line-height:1.4">Presensi online melalui ponsel menggunakan verifikasi wajah dan batas lokasi kantor.</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Time Off Balance & Attendance Card -->
-      <div class="card" style="padding:20px 22px">
-        <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line-subtle);padding-bottom:12px;margin-bottom:14px">
-          <b style="font-size:14.5px;color:#007850;display:flex;align-items:center;gap:8px">
-            <span class="d-card-ic"><svg viewBox="0 0 36 36" width="34" height="34" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <linearGradient id="wd3" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#66BD92"></stop><stop offset="50%" stop-color="#178A5D"></stop><stop offset="100%" stop-color="#00553A"></stop></linearGradient>
-      <linearGradient id="lf3" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#62D489"></stop><stop offset="100%" stop-color="#00603F"></stop></linearGradient>
-      <filter id="sh3" x="-15%" y="-15%" width="130%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="1.2" flood-color="#00351F" flood-opacity="0.32"></feDropShadow></filter>
-    </defs>
-    <!-- 3D Wood Suitcase / Board -->
-    <rect x="5.5" y="6" width="25" height="24" rx="4.5" fill="url(#wd3)" filter="url(#sh3)"></rect>
-    <path d="M7 13h22M7 21h22" stroke="#8AD0AE" stroke-width="0.6" opacity="0.4"></path>
-    <rect x="7.5" y="8" width="21" height="20" rx="3" fill="#F2F9F4"></rect>
-    <path d="M12 5v3.5M24 5v3.5M7.5 13.5h21" stroke="#007850" stroke-width="1.6" stroke-linecap="round"></path>
-    <circle cx="13.5" cy="20.5" r="3.6" fill="#F1C582" stroke="#B77932" stroke-width="1.2"></circle>
-    <!-- 3D Tropical Leaf -->
-    <path d="M16 25c2.5-4.5 7-6.5 11.5-5.5-1.2 4.5-4.8 8-9.5 8-.8 0-1.5-.9-2-2.5z" fill="url(#lf3)" filter="url(#sh3)"></path>
-    <path d="M17 24.5c3-1.8 6.5-2.2 9.5-1.6" stroke="#B8F0CC" stroke-width="0.8" stroke-linecap="round"></path>
-    <path d="M21 17.5c2.8-2.2 6.8-2 8 1.2-2.2 2-5.5 2-8-1.2z" fill="url(#lf3)" opacity="0.92"></path>
-  </svg></span>
-            <span>Saldo Time Off &amp; Presensi</span>
-          </b>
-          <a href="#" onclick="openSheet('shAjukan');return false" style="font-size:12px;color:#007850;font-weight:700;text-decoration:none">Ajukan Time Off →</a>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
-          <div style="background:#E8F4EC;border:1px solid #BFE3CB;border-radius:12px;padding:14px">
-            <div style="font-size:11.5px;color:#007850;font-weight:700">Saldo Time Off Tahunan</div>
-            <div style="font-size:24px;font-weight:800;color:#007850;margin:4px 0">12 Hari</div>
-            <div style="font-size:11px;color:#007850">Tersedia untuk digunakan</div>
-          </div>
-          <div style="background:#EEF7F1;border:1px solid #CBE4D2;border-radius:12px;padding:14px">
-            <div style="font-size:11.5px;color:#007850;font-weight:700">Hari Sakit Terpakai</div>
-            <div style="font-size:24px;font-weight:800;color:#007850;margin:4px 0">0 Hari</div>
-            <div style="font-size:11px;color:#007850">Surat dokter terverifikasi</div>
-          </div>
-        </div>
-        <div style="background:#F4FAF6;border:1px solid var(--line);border-radius:12px;padding:12px 14px">
-          <div style="font-size:11px;font-weight:700;color:#007850;margin-bottom:6px">SIAPA YANG LIBUR HARI INI</div>
-          <div style="display:flex;align-items:center;gap:10px">
-            <div style="width:32px;height:32px;border-radius:50%;background:#007850;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">ND</div>
-            <div>
-              <b style="font-size:12.5px;color:var(--txt)">NATHANIA DEVI K</b>
-              <div style="font-size:11px;color:#007850">Time Off Tahunan</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Greeting Bar with Download HTML Action -->
+    <!-- Greeting Bar -->
     <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 4px 6px">
       <div class="greet" style="padding:0">
-        <div class="ava" id="homeAva">SH</div>
+        <div class="ava" id="homeAva">-</div>
         <div style="flex:1">
           <small id="homeGreet">Selamat datang,</small>
-          <b id="homeName">Samsul Hariyadi</b>
+          <b id="homeName">-</b>
         </div>
       </div>
       
@@ -3921,7 +3078,7 @@ window.__APP_PREPARING_ASSETS = true;
         <img src="assets/reholz-logo-white.png" alt="ReHolz" style="display:block;width:100%;height:auto">
       </div>
       <video id="attVideo" autoplay="" playsinline="" muted=""></video>
-      <div class="ellipse" id="attEllipse" style="width: 230px; height: 300px; border-color: rgba(220, 232, 221, 0.88); border-width: 3px; border-style: dashed; border-radius: 50%;"></div>
+      <div class="ellipse" id="attEllipse"></div>
       <div class="cam-override" id="camOverride" style="display:none"></div>
       <div class="cam-status" id="camStatus">Menyiapkan kamera...</div>
     </div>
@@ -4221,7 +3378,7 @@ window.__APP_PREPARING_ASSETS = true;
     <div class="card">
       <b>👤 Pilih Karyawan</b>
       <div class="field" style="margin-top:10px">
-        <select id="admKaryawan" onchange="loadAdminHistory()"><option value="">-- Pilih karyawan --</option><option value="ST 260505">ADELIA ROSALINA PUTRI (ST 260505)</option><option value="ST 251104">ADITYA MAHARDIKA (ST 251104)</option><option value="ST 220801">AGUS KURNIAWAN (ST 220801)</option><option value="ST 250504">ANDHIKA NUGRAHA BIMANTARA (ST 250504)</option><option value="ST0925001">ANISA REGITA CAHYAWARDANI (ST0925001)</option><option value="ST 190903">ARDIKA CHOIRUL IMAN (ST 190903)</option><option value="ST 260102">BASKARA WHISNU NUGRAHA (ST 260102)</option><option value="ST 000001">BRYAN SOENNARDI (ST 000001)</option><option value="ST 260803">CITRA DEVI AFRINAL (ST 260803)</option><option value="ST 210608">DIANA ANITA SARI (ST 210608)</option><option value="ST 240201">DINA TANIA PUTRI (ST 240201)</option><option value="ST 191103">ELIAN PURBONEGORO (ST 191103)</option><option value="ST260504">ERGI SYAHRIAL PUTRA (ST260504)</option><option value="ST 000002">FLORENCIA IRENA (ST 000002)</option><option value="ST 231102">LULUK FITRIAH (ST 231102)</option><option value="ST 250604">M. IQBAL RAMADHAN (ST 250604)</option><option value="ST 250403">MOKHAMMAD RIFALDI (ST 250403)</option><option value="ST 241004">MUCHAMAD CHADAFFI (ST 241004)</option><option value="ST 260202">MUHAMAD IQBAL MAULANA (ST 260202)</option><option value="ST 230505">MUHAMMAD SIROJJUDIN (ST 230505)</option><option value="ST 210202">NATHANIA DEVI K (ST 210202)</option><option value="ST 240504">OMRI G. SIMANJUNTAK (ST 240504)</option><option value="ST 230902">PUNGKAS BRILLIAN (ST 230902)</option><option value="3516170000000015">SAFIRAH AZZAHRAH (3516170000000015)</option><option value="SFRD2345">Samsul Hariyadi (SFRD2345)</option><option value="ST 260701">SAMUEL MARTIKO BASUKI (ST 260701)</option><option value="ST 260802">SAMUEL SATURDAY GERRIT (ST 260802)</option><option value="ST 170901">SONY KURNIAWAN SAPUTRA (ST 170901)</option><option value="ST 211001">SRI ARTININGSIH (ST 211001)</option><option value="ST 120308">SUNARKO (ST 120308)</option><option value="ST 000000">TAN SYLVIA DEWI (ST 000000)</option><option value="ST 250507">VIDELIS WIDI PRATOMO (ST 250507)</option></select>
+        <select id="admKaryawan" onchange="loadAdminHistory()"><option value="">-- Pilih karyawan --</option></select>
       </div>
     </div>
     <div class="card" id="admQuickActions" style="display:none">
@@ -4239,11 +3396,11 @@ window.__APP_PREPARING_ASSETS = true;
 <section id="s-akun" class="scr">
   <div class="wrap">
     <div class="greet" style="padding-top:24px">
-      <div class="ava" id="akunAva" role="button" tabindex="0" onclick="openProfilePhotoActions()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openProfilePhotoActions()}" aria-label="Ubah foto profil" title="Ketuk untuk mengubah foto profil" style="width:60px;height:60px;font-size:22px;cursor:pointer">SH</div>
+      <div class="ava" id="akunAva" role="button" tabindex="0" onclick="openProfilePhotoActions()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openProfilePhotoActions()}" aria-label="Ubah foto profil" title="Ketuk untuk mengubah foto profil" style="width:60px;height:60px;font-size:22px;cursor:pointer">-</div>
       <div>
-        <b id="akunName" style="font-size:19px">Samsul Hariyadi</b><br>
-        <small id="akunPos" style="color:var(--txt-muted);font-size:13px">ADMIN</small><br>
-        <small id="akunOrg" style="color:var(--txt-muted);font-size:13px">HR GA • Pusat</small>
+        <b id="akunName" style="font-size:19px">-</b><br>
+        <small id="akunPos" style="color:var(--txt-muted);font-size:13px">-</small><br>
+        <small id="akunOrg" style="color:var(--txt-muted);font-size:13px">-</small>
       </div>
     </div>
 
@@ -4300,7 +3457,7 @@ window.__APP_PREPARING_ASSETS = true;
         <span class="arr"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#8FA79A" stroke-width="2.2" stroke-linecap="round"><path d="M9 18l6-6-6-6"></path></svg></span>
       </button>
     </div>
-    <div class="hint" id="verTxt">Versi 14.9.4</div>
+    <div class="hint" id="verTxt">Versi 14.9.5</div>
   </div>
 </section>
 
@@ -4393,7 +3550,7 @@ window.__APP_PREPARING_ASSETS = true;
       <p style="font-size:13.5px;color:var(--txt-muted);margin-bottom:12px">Posisikan wajah di dalam bingkai.</p>
       <div class="cam-wrap">
         <video id="faceVideo" autoplay="" playsinline="" muted=""></video>
-        <div class="ellipse" id="faceEllipse" style="width: 230px; height: 300px; border-color: rgba(220, 232, 221, 0.88); border-width: 3px; border-style: dashed; border-radius: 50%;"></div>
+        <div class="ellipse" id="faceEllipse"></div>
         <div class="cam-status" id="faceStatus">Menyiapkan kamera...</div>
       </div>
       <button class="btn btn-blue" id="faceSaveBtn" onclick="saveSelfFace()" disabled="">Simpan Face ID</button>
@@ -4468,9 +3625,25 @@ window.__APP_PREPARING_ASSETS = true;
       <button type="button" class="rh-deactivate-close" id="rhDeactivateCloseBtn" aria-label="Tutup">&#10005;</button>
     </div>
     <div class="rh-deactivate-target" id="rhDeactivateTarget">—</div>
+    <div class="rh-deactivate-row">
+      <div class="rh-deactivate-field">
+        <label for="rhDeactivateDate">Tanggal Nonaktif *</label>
+        <input id="rhDeactivateDate" type="date" required>
+      </div>
+      <div class="rh-deactivate-field">
+        <label for="rhDeactivateCategory">Keterangan *</label>
+        <select id="rhDeactivateCategory" required>
+          <option value="">-- Pilih Keterangan --</option>
+          <option value="Mengundurkan diri">Mengundurkan diri</option>
+          <option value="Habis Kontrak">Habis Kontrak</option>
+          <option value="PHK">PHK</option>
+          <option value="Lainnya">Lainnya</option>
+        </select>
+      </div>
+    </div>
     <div class="rh-deactivate-field">
-      <label for="rhDeactivateReason">Alasan Penonaktifan *</label>
-      <textarea id="rhDeactivateReason" rows="3" maxlength="300" placeholder="Tuliskan alasan penonaktifan akun karyawan ini (wajib diisi)..."></textarea>
+      <label for="rhDeactivateReason">Note *</label>
+      <textarea id="rhDeactivateReason" rows="3" maxlength="300" placeholder="Tuliskan catatan penonaktifan akun karyawan ini (wajib diisi)..."></textarea>
       <div class="rh-deactivate-err" id="rhDeactivateErr" style="display:none"></div>
     </div>
     <div class="rh-deactivate-actions">
@@ -4605,8 +3778,8 @@ window.__APP_PREPARING_ASSETS = true;
 var SUPABASE_URL = 'https://qfnlnaaamgbdfpapalvc.supabase.co';
 var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFmbmxuYWFhbWdiZGZwYXBhbHZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NTA4NjQsImV4cCI6MjExMTEyNjg2NH0.Lv1G6JWnllMwKNoSeBXP9wToU_fkdt4Q-WKnOet0_Mc';
 var APP_VERSION = '6.9-REHOLZ-REIMBURSEMENT-REALIZATION-APPROVAL-SDR'; // Kept in sync with existing app-version RPC to avoid forced reload loops.
-var RH_HTML_RELEASE = 'v14.9.4-dashboard-settings-notif-opt';
-var RH_DISPLAY_VERSION = 'v14.9.4';
+var RH_HTML_RELEASE = 'v14.9.6-hris-opt';
+var RH_DISPLAY_VERSION = 'v14.9.6';
 var RH_RELEASE_STORAGE_KEY = 'reh_html_release_seen';
 var RH_RELEASE_UPGRADE_ACTIVE = false;
 var MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/model/';
@@ -4965,7 +4138,8 @@ async function rhLoadWorkRules(force) {
   try {
     var tok = getToken();
     if (!tok) return RH_WORK_RULES;
-    var resp = await rpcUncached('hr_get_app_rules', { p_token: tok, p_nik: (S && S.user && S.user.nik) || null }, 15000);
+    var loader = force ? rpcUncached : rpc;
+    var resp = await loader('hr_get_app_rules', { p_token: tok, p_nik: (S && S.user && S.user.nik) || null }, 15000);
     var loaded = resp && (resp.rules || resp.data || (resp.areas ? resp : null));
     if (loaded && typeof loaded === 'object') {
       rhApplyWorkRulesToRuntime(loaded);
@@ -5008,10 +4182,130 @@ function rhShouldShowRemainingLeave(sisaCT) {
   return Number.isFinite(n) && n === 0;
 }
 
-function rhNormalizeDeactivateReason(reason) {
-  var clean = String(reason == null ? '' : reason).replace(/\s+/g, ' ').trim();
+function rhNormalizeDeactivateReason(input) {
+  var allowedCats = ['Mengundurkan diri', 'Habis Kontrak', 'PHK', 'Lainnya'];
+  if (input && typeof input === 'object' && !Array.isArray(input)) {
+    var cleanDate = String(input.date || '').trim();
+    var cleanCat = String(input.category || '').trim();
+    var cleanNote = String(input.note != null ? input.note : (input.reason || '')).replace(/\s+/g, ' ').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) {
+      return { ok: false, reason: '', date: cleanDate, category: cleanCat, note: cleanNote, message: 'Tanggal nonaktif wajib diisi dengan format tanggal yang valid.' };
+    }
+    if (allowedCats.indexOf(cleanCat) < 0) {
+      return { ok: false, reason: '', date: cleanDate, category: cleanCat, note: cleanNote, message: 'Keterangan penonaktifan wajib dipilih.' };
+    }
+    if (cleanNote.length < 3) {
+      return { ok: false, reason: '', date: cleanDate, category: cleanCat, note: cleanNote, message: 'Catatan (Note) penonaktifan wajib diisi minimal 3 karakter.' };
+    }
+    var composed = cleanCat + ' (Tgl Nonaktif: ' + cleanDate + ') — ' + cleanNote;
+    return { ok: true, reason: composed, date: cleanDate, category: cleanCat, note: cleanNote, message: '' };
+  }
+  var clean = String(input == null ? '' : input).replace(/\s+/g, ' ').trim();
   if (clean.length < 3) return { ok: false, reason: clean, message: 'Alasan penonaktifan wajib diisi minimal 3 karakter.' };
   return { ok: true, reason: clean, message: '' };
+}
+
+function rhFormatPendingTrackingDisplay(row) {
+  row = row || {};
+  function cleanText(val) {
+    return String(val == null ? '' : val)
+      .replace(/\[\[RH(?:AREA|ATT|MODE|STAND|PIKET)[^\]]*\]\]/gi, ' ')
+      .replace(/surabaya\s*(?:&amp;|&|dan)?\s*sekitarnya/gi, 'Area Sekitar')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  var rawKind = String(row.kind || '').trim().toUpperCase();
+  var rawMode = String(row.attendance_mode || row.attendanceMode || row.type_code || row.sub_kind || '').trim().toUpperCase();
+  var rawJoined = [row.kind_label, row.detail, row.note, row.catatan, row.keterangan, row.reason, row.type, row.attendance_type].filter(Boolean).join(' ');
+  var isStandby = rawMode === 'STANDBY' || /\[\[RHATT=SDL/i.test(rawJoined) || /\bstandby\b/i.test(rawJoined);
+  var isPiket = rawMode === 'PIKET' || /\[\[RHATT=P(?:IKET)?(?:=|\]\])/i.test(rawJoined) || /\bpiket\b/i.test(rawJoined);
+  var isDinasLuar = rawMode === 'DINAS_LUAR' || /\[\[RHATT=DL/i.test(rawJoined) || /\bdinas[\s_-]*luar\b/i.test(rawJoined) ||
+    row.outside_location === true || row.outside_location === 'true' || row.outsideLocation === true || row.is_outside === true;
+
+  var kindLabel = cleanText(row.kind_label || '');
+  if (rawKind === 'ABSENSI' || /presensi|absen/i.test(kindLabel)) {
+    if (isStandby) kindLabel = 'Presensi · Standby';
+    else if (isPiket) kindLabel = 'Presensi · Piket';
+    else if (isDinasLuar) kindLabel = 'Presensi · Dinas Luar';
+    else kindLabel = kindLabel || 'Presensi';
+  } else if (rawKind === 'TIMEOFF') {
+    kindLabel = kindLabel || 'Time Off';
+  } else if (rawKind === 'REIMBURSEMENT') {
+    kindLabel = kindLabel || 'Reimbursement';
+  } else {
+    kindLabel = kindLabel || rawKind || '—';
+  }
+
+  var detail = cleanText(row.detail || '');
+  if (!detail && (isStandby || isPiket || isDinasLuar)) {
+    detail = isStandby ? 'Standby' : (isPiket ? 'Piket' : 'Dinas Luar');
+  }
+  var branch = cleanText(row.branch || '');
+  return { kindLabel: kindLabel || '—', detail: detail || '—', branch: branch || '—' };
+}
+
+function rhReimbursementCanSubmitUser(user) {
+  var u = user || {};
+  var p = u.employee || u.profile || u;
+  var code = p.job_code || p.jobCode || p.kode_jabatan || u.job_code || u.jobCode || u.kode_jabatan || '';
+  var role = String(u.role || p.role || '').trim().toUpperCase();
+  if (role === 'ADMIN') return false;
+  var isHybrid = String(code).trim().toUpperCase() === 'HYBRID';
+  var isSuperadmin = role === 'SUPERADMIN';
+  return isHybrid || isSuperadmin;
+}
+
+function rhCanActReimbursementRow(row, user) {
+  row = row || {};
+  user = user || {};
+  var role = String(user.role || '').trim().toUpperCase();
+  var actor = String(user.nik || user.employee_id || user.employeeId || '').trim().toUpperCase();
+  var requester = String(row.employee_id || row.employeeId || row.nik || '').trim().toUpperCase();
+  var status = String(row.status || row.final_status || '').trim().toUpperCase();
+  var stage = String(row.pending_stage || '').trim().toUpperCase();
+  var manager = String(row.approval_line_id || row.approvalLineId || '').trim().toUpperCase();
+  if (!actor || !requester || actor === requester || role === 'ADMIN') return false;
+  if (status === 'PENDING_ATASAN') return (role === 'KARYAWAN' || role === 'SUPERADMIN') && stage === 'ATASAN' && !!manager && manager === actor;
+  if (status === 'PENDING_HR') return role === 'SUPERADMIN' && stage === 'HR';
+  return false;
+}
+
+function rhShouldCacheReadRpc(fnName) {
+  var name = String(fnName || '').trim();
+  if (!name || /^hr_get_reimbursement_approval_status$/i.test(name)) return false;
+  return /^(?:get_[a-z0-9_]+|hr_get_[a-z0-9_]+|admin_get_[a-z0-9_]+|bootstrap|hr_attendance_(?:today|week)|hr_leave_yearly_stats|hr_monthly_report|hr_attendance_summary)$/i.test(name);
+}
+
+function rhReadTtlForFnPure(fnName, defaultTtl) {
+  var name = String(fnName || '').toLowerCase();
+  var base = Number(defaultTtl) > 0 ? Number(defaultTtl) : 4000;
+  if (/^(get_master_cuti|get_delegate_options|get_lokasi_kantor|get_karyawan_options|hr_get_attendance_schedule|hr_get_working_calendar|hr_get_incentive_formula|hr_get_reimbursement_limits|hr_get_incentive_signatories|hr_get_incentive_exclusions|hr_get_app_rules|get_org_chart)$/.test(name)) {
+    return 300000;
+  }
+  if (/^(hr_get_employee_directory_summary|hr_get_employee_directory|get_karyawan_summary|get_face_photos|get_my_notifications|hr_get_my_reimbursement_requests|hr_get_personal_file|hr_get_personal_file_batch|hr_get_reimbursement_recap|hr_get_incentive_employee_recap|get_riwayat_kehadiran|get_riwayat_cuti)$/.test(name)) {
+    return 90000;
+  }
+  if (/^(get_my_pending_requests|hr_get_pending_approval_tracking|hr_get_pending_reimbursement_tracking|hr_get_attendance_monitoring|hr_get_employee_attendance_history|get_team_activity|get_sisa_cuti|get_face_registration_progress)$/.test(name)) {
+    return 60000;
+  }
+  if (/^(hr_get_dashboard_panels|hr_attendance_today|hr_attendance_week|hr_leave_yearly_stats|hr_get_leave_list_v2|hr_get_my_attendance_dayoff_context|hr_attendance_summary|get_pending_approvals|hr_get_pending_reimbursement_approvals|hr_get_my_reimbursement_balance)$/.test(name)) {
+    return 45000;
+  }
+  if (/^(bootstrap|get_status_hari_ini|get_my_profile|hr_get_activity_log|admin_get_attendance_history|admin_get_timeoff_records|admin_get_reimbursement_records)$/.test(name)) {
+    return 20000;
+  }
+  return base;
+}
+
+function rhActivityLogSignature(scope, action, moduleName, target, detail, status) {
+  return [
+    String(scope || ''),
+    String(action || 'EVENT').toUpperCase(),
+    String(moduleName || 'SYSTEM').toUpperCase(),
+    String(target || ''),
+    String(detail || ''),
+    String(status || 'SUCCESS').toUpperCase()
+  ].join('|');
 }
 
 function rhApplyWorkRuleRowMutation(employeeAreaRules, nik, areaValue, checked, isAllToggle, standardAreaValues) {
@@ -5049,6 +4343,12 @@ function rhApplyWorkRuleRowMutation(employeeAreaRules, nik, areaValue, checked, 
 
 window.rhShouldShowRemainingLeave = rhShouldShowRemainingLeave;
 window.rhNormalizeDeactivateReason = rhNormalizeDeactivateReason;
+window.rhFormatPendingTrackingDisplay = rhFormatPendingTrackingDisplay;
+window.rhReimbursementCanSubmitUser = rhReimbursementCanSubmitUser;
+window.rhCanActReimbursementRow = rhCanActReimbursementRow;
+window.rhShouldCacheReadRpc = rhShouldCacheReadRpc;
+window.rhReadTtlForFnPure = rhReadTtlForFnPure;
+window.rhActivityLogSignature = rhActivityLogSignature;
 window.rhApplyWorkRuleRowMutation = rhApplyWorkRuleRowMutation;
 
 window.rhWorkRules = {
@@ -5186,20 +4486,7 @@ var RH_READ_DEDUPE_TTL = 4000;
 var RH_READ_DEDUPE_MAX = 128;
 var RH_READ_DEDUPE = Object.create(null);
 function rhReadTtlForFn(fnName) {
-  var name = String(fnName || '').toLowerCase();
-  if (/^(get_master_cuti|get_delegate_options|get_lokasi_kantor|hr_get_attendance_schedule|hr_get_working_calendar|hr_get_incentive_formula|hr_get_reimbursement_limits|hr_get_incentive_signatories|hr_get_incentive_exclusions|hr_get_app_rules|get_org_chart)$/.test(name)) {
-    return 300000; // 5 menit untuk data master & konfigurasi semi-statis
-  }
-  if (/^(hr_get_employee_directory_summary|hr_get_employee_directory|get_karyawan_summary|get_face_photos|get_my_notifications|hr_get_my_reimbursement_requests)$/.test(name)) {
-    return 90000; // 90 detik untuk direktori, foto referensi, & riwayat notifikasi personal
-  }
-  if (/^(get_my_pending_requests|hr_get_pending_approval_tracking)$/.test(name)) {
-    return 60000; // 60 detik untuk status pengajuan pribadi & tracking persetujuan
-  }
-  if (/^(hr_get_dashboard_panels|hr_attendance_today|hr_leave_yearly_stats|hr_get_leave_list_v2|hr_get_my_attendance_dayoff_context|hr_attendance_summary|get_pending_approvals|hr_get_pending_reimbursement_approvals)$/.test(name)) {
-    return 45000; // 45 detik untuk ringkasan dashboard, laporan, & antrean persetujuan
-  }
-  return RH_READ_DEDUPE_TTL;
+  return rhReadTtlForFnPure(fnName, RH_READ_DEDUPE_TTL);
 }
 function rhReadDedupeTrim() {
   var now = Date.now(), keys = Object.keys(RH_READ_DEDUPE);
@@ -5237,7 +4524,17 @@ function rhReadDedupe(key, producer, ttlMs) {
   return entry.promise;
 }
 function rhReadInvalidate() { RH_READ_DEDUPE = Object.create(null); }
+function rhReadInvalidateByFn(fnPattern) {
+  var keys = Object.keys(RH_READ_DEDUPE);
+  keys.forEach(function(key) {
+    var fnPart = String(key).split('|')[3] || '';
+    if (fnPattern instanceof RegExp ? fnPattern.test(fnPart) : fnPart === String(fnPattern || '')) {
+      delete RH_READ_DEDUPE[key];
+    }
+  });
+}
 window.rhClearReadCache = rhReadInvalidate;
+window.rhClearReadCacheByFn = rhReadInvalidateByFn;
 function rhReadSessionScope() {
   var user = (typeof S !== 'undefined' && S && S.user) || {};
   return String(SESSION_GEN) + '|' + String(user.nik || 'anonymous') + '|' + String(user.role || '').toUpperCase();
@@ -5247,16 +4544,21 @@ function rhReadParamsKey(params) {
   Object.keys(source).sort().forEach(function(key) {
     // Never retain session credentials in a cache key or diagnostics.
     if (/^(p_token|token|access_token|authorization)$/i.test(key)) return;
-    clean[key] = source[key];
+    var val = source[key];
+    if (key === 'p_niks' && Array.isArray(val)) {
+      clean[key] = Array.from(new Set(val.map(function(v) { return String(v || '').trim(); }).filter(Boolean))).sort();
+    } else {
+      clean[key] = val;
+    }
   });
   try { return JSON.stringify(clean); } catch (e) { return '[unserializable-read-params]'; }
 }
-var RH_RPC_READ_WHITELIST = /^(?:get_[a-z0-9_]+|hr_get_[a-z0-9_]+|bootstrap|hr_attendance_(?:today|week)|hr_leave_yearly_stats|hr_monthly_report|hr_attendance_summary)$/i;
-var RH_RPC_MUTATION = /^(login_pin|process_|submit_|simpan|save_|delete_|mark_my|hr_submit|hr_process|hr_update|hr_add|hr_create|hr_delete|hr_deactivate|hr_reactivate|hr_reset|hr_grant|hr_revoke|hr_save|hr_set|hr_import|hr_upload|admin_delete|grant_|reset_|revoke_)/i;
+var RH_RPC_READ_WHITELIST = /^(?!hr_get_reimbursement_approval_status$)(?:get_[a-z0-9_]+|hr_get_[a-z0-9_]+|admin_get_[a-z0-9_]+|bootstrap|hr_attendance_(?:today|week)|hr_leave_yearly_stats|hr_monthly_report|hr_attendance_summary)$/i;
+var RH_RPC_MUTATION = /^(login_pin|change_my_password|process_|submit_|simpan|save_|delete_|mark_my|hr_submit|hr_process|hr_update|hr_add|hr_create|hr_delete|hr_deactivate|hr_reactivate|hr_reset|hr_grant|hr_revoke|hr_save|hr_upsert|hr_set|hr_import|hr_upload|admin_delete|grant_|reset_|revoke_)/i;
 
 async function rpc(fn, params, timeoutMs) {
   if (RH_RPC_MUTATION.test(String(fn || ''))) rhReadInvalidate();
-  if (RH_RPC_READ_WHITELIST.test(String(fn || ''))) {
+  if (rhShouldCacheReadRpc(fn)) {
     var cacheKey = rhReadSessionScope() + '|' + String(fn) + '|' + rhReadParamsKey(params);
     return rhReadDedupe(cacheKey, function () { return rpcUncached(fn, params, timeoutMs); }, rhReadTtlForFn(fn));
   }
@@ -5308,8 +4610,9 @@ var S = {
 };
 var RH_NOTIF_STATE = window.RH_NOTIF_STATE || {
   unreadCount: 0, unreadCountAuthoritative: false, pendingCount: 0, myRequestsAt: 0, mobileAt: 0, mobileUser: '', mobileHtml: '', mobileItems: [],
-  desktopAt: 0, desktopUser: '', desktopItems: { approvals: [], personal: [] }, activeDesktopTab: 'approvals'
+  desktopAt: 0, desktopPersonalLoaded: false, desktopUser: '', desktopItems: { approvals: [], personal: [] }, activeDesktopTab: 'approvals'
 };
+if (typeof RH_NOTIF_STATE.desktopPersonalLoaded !== 'boolean') RH_NOTIF_STATE.desktopPersonalLoaded = false;
 window.RH_NOTIF_STATE = RH_NOTIF_STATE;
 
 var GPS = { pos: null, at: 0, watchId: null, cached: false, refreshFailed: false };
@@ -5426,8 +4729,8 @@ function applyUiConfig() {
   ['attEllipse', 'faceEllipse'].forEach(function(id) {
     var el = $(id);
     if (!el) return;
-    el.style.width = e.width + 'px';
-    el.style.height = e.height + 'px';
+    el.style.width = '';
+    el.style.height = '';
     el.style.borderColor = e.borderColor;
     el.style.borderWidth = e.borderWidth + 'px';
     el.style.borderStyle = 'dashed';
@@ -5457,7 +4760,15 @@ function resetRuntimeState() {
   destroyAttMap();
   DATA.cutiList = []; DATA.empList = []; DATA.appr = null; DATA.myReq = null;
   S.unreadNotificationTotal = 0; S.pendingTotal = 0;
-  RH_NOTIF_STATE.unreadCount = 0; RH_NOTIF_STATE.pendingCount = 0; RH_NOTIF_STATE.mobileAt = 0; RH_NOTIF_STATE.desktopAt = 0; RH_NOTIF_STATE.mobileHtml = ''; RH_NOTIF_STATE.mobileItems = [];
+  RH_NOTIF_STATE.unreadCount = 0; RH_NOTIF_STATE.pendingCount = 0; RH_NOTIF_STATE.mobileAt = 0; RH_NOTIF_STATE.desktopAt = 0; RH_NOTIF_STATE.desktopPersonalLoaded = false; RH_NOTIF_STATE.mobileHtml = ''; RH_NOTIF_STATE.mobileItems = [];
+  if (typeof RH_REIMBURSEMENT_STATE === 'object' && RH_REIMBURSEMENT_STATE) {
+    RH_REIMBURSEMENT_STATE.category = 'ENTERTAIN';
+    RH_REIMBURSEMENT_STATE.balance = null;
+    RH_REIMBURSEMENT_STATE.requests = [];
+    RH_REIMBURSEMENT_STATE.loading = false;
+  }
+  if (typeof window !== 'undefined') window.__rhReimActInflight = {};
+  if (typeof rhReadInvalidate === 'function') rhReadInvalidate();
   DATA.faceList = []; DATA.team = []; DATA.faceVer = {}; DATA.locList = [];
   DATA.karList = []; DATA.karOpts = null;
   CACHE.masterCuti = null; CACHE.masterCutiAt = 0;
@@ -5559,7 +4870,7 @@ function setPrepProgress(p, t) {
 
 function registerAppServiceWorker() {
   if (!('serviceWorker' in navigator)) return Promise.resolve(false);
-  return navigator.serviceWorker.register('./sw.js?v=77', { scope: './', updateViaCache: 'none' }).then(function(registration) {
+  return navigator.serviceWorker.register('./sw.js?v=83', { scope: './', updateViaCache: 'none' }).then(function(registration) {
     // Ask the browser to revalidate sw.js instead of trusting an old HTTP-cache copy.
     try { if (registration && typeof registration.update === 'function') registration.update().catch(function() {}); } catch (e) {}
     // The new worker self-activates; this message also helps older compatible workers.
@@ -5583,17 +4894,23 @@ function registerAppServiceWorker() {
 }
 
 function runReleaseUpgradeGate() {
-  var previous = '', forcedByWorker = false;
+  var previous = '', forcedByWorker = false, rebooted = false;
   try {
     previous = localStorage.getItem(RH_RELEASE_STORAGE_KEY) || '';
-    forcedByWorker = !!(new URL(location.href).searchParams.get('__reh_force_update'));
+    var params = new URL(location.href).searchParams;
+    forcedByWorker = !!(params.get('__reh_force_update'));
+    rebooted = !!(params.get('__reh_reboot'));
   } catch (e) {}
   RH_RELEASE_UPGRADE_ACTIVE = forcedByWorker || (!!previous && previous !== RH_HTML_RELEASE);
   try { localStorage.setItem(RH_RELEASE_STORAGE_KEY, RH_HTML_RELEASE); } catch (e) {}
-  if (forcedByWorker) {
+  if (rebooted) {
+    try { sessionStorage.setItem('rh_just_rebooted', '1'); } catch (e) {}
+  }
+  if (forcedByWorker || rebooted) {
     try {
       var cleanUrl = new URL(location.href);
       cleanUrl.searchParams.delete('__reh_force_update');
+      cleanUrl.searchParams.delete('__reh_reboot');
       history.replaceState(history.state, '', cleanUrl.toString());
     } catch (e) {}
   }
@@ -6038,6 +5355,10 @@ var RHMediaCache = (function () {
     },
     kvGet: kvGet,
     kvSet: kvSet,
+    flushAll: function () {
+      var active = Object.keys(flushPromises).map(function (k) { return flushPromises[k]; });
+      return Promise.all(active).catch(function () {});
+    },
     stats: function () {
       var n = 0, bytes = 0;
       Object.keys(mem).forEach(function (k) { if (mem[k] && mem[k].ph) { n++; bytes += mem[k].ph.length; } });
@@ -6141,8 +5462,12 @@ async function rhPhotoStableValue(photo) {
   if (/^data:image\//i.test(photo)) return photo;
   if (!/^https?:\/\//i.test(photo)) return photo;
   // Private evidence bucket: JPG/JPEG/PNG only, max 5 MiB. Convert expiring signed URLs to cached bytes when CORS allows.
+  var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function() { try { ctrl.abort(); } catch (_) {} }, 9000) : null;
   try {
-    var res = await fetch(photo, { mode: 'cors', credentials: 'omit', cache: 'no-store' });
+    var fetchOpts = { mode: 'cors', credentials: 'omit', cache: 'no-store' };
+    if (ctrl) fetchOpts.signal = ctrl.signal;
+    var res = await fetch(photo, fetchOpts);
     if (!res.ok) throw new Error('Photo download failed (' + res.status + ').');
     var blob = await res.blob();
     if (!blob || !blob.size || blob.size > 5 * 1024 * 1024) throw new Error('Photo is empty or exceeds the allowed 5 MiB limit.');
@@ -6151,6 +5476,8 @@ async function rhPhotoStableValue(photo) {
   } catch (e) {
     rhPhotoWarn('[ReHolz] Signed photo could not be copied locally; using temporary URL:', e);
     return photo;
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 async function hydrateFaces() {
@@ -6167,7 +5494,15 @@ async function hydrateFaces() {
   var niks = Object.keys(need);
   if (!niks.length) return;
   for (var i = 0; i < niks.length; i += 8) {
-    var chunk = niks.slice(i, i + 8);
+    var chunk = niks.slice(i, i + 8).filter(function(nik) { return !faceCacheHas(nik, need[nik]); });
+    if (!chunk.length) {
+      els.forEach(function(el) {
+        var id = el.getAttribute('data-facenik');
+        var cached = id ? RHMediaCache.get(id, need[id]) : '';
+        if (cached) el.innerHTML = '<img src="' + esc(cached) + '" alt="">';
+      });
+      continue;
+    }
     try {
       var photoResp = await api('getFacePhotos', [chunk], 45000);
       if (stale(gen)) return;
@@ -6202,7 +5537,7 @@ function rhRosterRows(resp) {
 }
 async function rhWarmPhotoRows(rows, gen) {
   try { await RHMediaCache.readyPromise; } catch (e) {}
-  if (stale(gen)) return { warmed: 0, total: 0 };
+  if (stale(gen)) return { warmed: 0, total: 0, missing: 0 };
   var byId = {};
   (rows || []).forEach(function(x) {
     var id = String(x.nik || x.employee_id || x.employeeId || '');
@@ -6213,6 +5548,10 @@ async function rhWarmPhotoRows(rows, gen) {
   var all = Object.keys(byId), selfId = String(S.user && S.user.nik || '');
   all.sort(function(a,b){ return a===selfId?-1:(b===selfId?1:a.localeCompare(b)); });
   var todo = all.filter(function(id) { return !RHMediaCache.has(id, byId[id]); });
+  if (!todo.length) {
+    refreshCachedFaceNodes();
+    return { warmed: 0, total: all.length, missing: 0 };
+  }
   var queue = [];
   for (var i = 0; i < todo.length; i += 8) queue.push(todo.slice(i, i + 8));
   var index = 0, warmed = 0;
@@ -6224,27 +5563,26 @@ async function rhWarmPhotoRows(rows, gen) {
         var photoResp = await api('getFacePhotos', [chunk], 45000);
         if (stale(gen)) return;
         var resp = Array.isArray(photoResp) ? photoResp : (photoResp && Array.isArray(photoResp.list) ? photoResp.list : []);
-        var found = {};
-        for (var j = 0; j < resp.length; j++) {
-          var x = resp[j], id = String(x.nik || x.employee_id || x.employeeId || '');
-          if (!id) continue;
+        await Promise.all(resp.map(async function(x) {
+          var id = String(x.nik || x.employee_id || x.employeeId || '');
+          if (!id) return;
           var photo = await rhPhotoStableValue(x.photo || x.face_photo || x.facePhoto || x.url || '');
           var ver = Number(x.ver || x.face_photo_ver || x.facePhotoVer || byId[id] || 0);
-          if (photo) {
+          if (photo && !stale(gen)) {
             faceCachePut(id, ver, photo);
-            found[id] = 1;
             warmed++;
           }
-        }
-        // Missing/failed photos are not cached as empty: a later refresh can retry them.
+        }));
       } catch (e) {
         rhPhotoWarn('[ReHolz] Employee photo prewarm batch failed:', e);
       }
     }
   }
-  await Promise.all([worker(), worker()]);
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  try { await RHMediaCache.flushAll(); } catch (e) {}
   refreshCachedFaceNodes();
-  return { warmed: warmed, total: all.length };
+  var remainingMissing = all.filter(function(id) { return !RHMediaCache.has(id, byId[id]); }).length;
+  return { warmed: warmed, total: all.length, missing: remainingMissing };
 }
 async function prewarmSemiStaticData(options) {
   if (!S.user) return false;
@@ -6269,7 +5607,6 @@ async function prewarmSemiStaticData(options) {
     var ec = cachedParts[0], kc = cachedParts[1], warmMeta = cachedParts[2];
     var now = Date.now();
     var selfId = String(S.user && S.user.nik || '');
-    var warmFresh = !options.force && warmMeta && warmMeta.nik === selfId && warmMeta.release === RH_HTML_RELEASE && warmMeta.at && (now - warmMeta.at) < 21600000;
     var rows = [], directoryRole = ['HR','ADMIN','SUPERADMIN'].indexOf(role) >= 0;
     if (directoryRole) {
       var empCacheFresh = !options.force && ec && Array.isArray(ec.list) && ec.list.length && ec.at && (now - ec.at) < 1800000;
@@ -6291,7 +5628,7 @@ async function prewarmSemiStaticData(options) {
         }).filter(function(x){return !!x.nik;});
         DATA.empList = directoryRows;
         DATA._empAt = empCacheFresh ? ec.at : now;
-        if (!empCacheFresh) RHMediaCache.kvSet('empSummary', { list:directoryRows, at:DATA._empAt, release:RH_HTML_RELEASE });
+        if (!empCacheFresh) await RHMediaCache.kvSet('empSummary', { list:directoryRows, at:DATA._empAt, release:RH_HTML_RELEASE });
       } else {
         var known = ec && Array.isArray(ec.list) && ec.list.length ? ec.list :
           (kc && Array.isArray(kc.list) ? kc.list : (DATA.empList.length ? DATA.empList : DATA.karList));
@@ -6316,16 +5653,26 @@ async function prewarmSemiStaticData(options) {
             if (stale(gen)) return false;
             DATA.team = (teamResp && teamResp.list) || [];
             DATA._teamMeta = { nik:String(S.user.nik), gen:gen, date:teamDate, at:Date.now() };
-            RHMediaCache.kvSet('teamActivity', { date:teamDate, list:DATA.team, at:Date.now(), release:RH_HTML_RELEASE });
+            await RHMediaCache.kvSet('teamActivity', { date:teamDate, list:DATA.team, at:Date.now(), release:RH_HTML_RELEASE });
             rows = rows.concat(DATA.team || []);
           }
         } catch (e) { console.warn('[ReHolz] Team summary prewarm failed:', e && e.message || e); }
       }
     }
     if (stale(gen)) return false;
-    var photoResult = warmFresh ? { warmed: 0, total: rows.length, skippedCooldown: true } : await rhWarmPhotoRows(rows, gen);
-    if (!warmFresh && !stale(gen)) {
-      try { RHMediaCache.kvSet('photoWarmMeta', { at: Date.now(), nik: selfId, release: RH_HTML_RELEASE, count: rows.length }); } catch (e) {}
+    var hasMissingPhotos = rows.some(function(r) {
+      var id = String(r.nik || r.employee_id || r.employeeId || '');
+      return id && !RHMediaCache.has(id, Number(r.faceVer || r.facePhotoVer || r.face_photo_ver || DATA.faceVer[id] || 0));
+    });
+    var warmFresh = !options.force && !hasMissingPhotos && warmMeta && warmMeta.complete !== false && warmMeta.nik === selfId && warmMeta.release === RH_HTML_RELEASE && warmMeta.at && (now - warmMeta.at) < 21600000;
+    var photoResult = warmFresh ? { warmed: 0, total: rows.length, skippedCooldown: true, missing: 0 } : await rhWarmPhotoRows(rows, gen);
+    if (!warmFresh && !stale(gen) && rows.length) {
+      try {
+        await RHMediaCache.kvSet('photoWarmMeta', {
+          at: Date.now(), nik: selfId, release: RH_HTML_RELEASE,
+          count: rows.length, complete: !(photoResult && photoResult.missing > 0)
+        });
+      } catch (e) {}
     }
     if (!stale(gen) && currentScr() === 's-emp') renderEmpList('');
     return photoResult;
@@ -6564,7 +5911,10 @@ async function api(fn, args, timeoutMs) {
   if (fn === 'uploadReimbursementAttachment') return callExistingApiFunction('uploadReimbursementAttachment', [getToken(), String(args[0] || ''), String(args[1] || '')], 45000);
   if (fn === 'getReimbursementSignedUrl') return callExistingApiFunction('getReimbursementSignedUrl', [getToken(), String(args[0] || '')], 20000);
   if (fn === 'getReimbursementSignedUrls') return callExistingApiFunction('getReimbursementSignedUrls', [getToken(), args[0] || []], 30000);
-  if (fn === 'getFacePhotos') return rpc('get_face_photos', { p_token: getToken(), p_niks: args[0] }, 90000);
+  if (fn === 'getFacePhotos') {
+    var nikList = Array.isArray(args[0]) ? Array.from(new Set(args[0].map(function(v) { return String(v || '').trim(); }).filter(Boolean))).sort() : [];
+    return rpc('get_face_photos', { p_token: getToken(), p_niks: nikList }, 90000);
+  }
   if (fn === 'getMyFaceData') return rpc('get_my_face_data', { p_token: getToken() });
   if (fn === 'getTeamActivity') return rpc('get_team_activity', { p_token: getToken(), p_date: args[0] || null });
   if (fn === 'getOrgChart') return rpc('get_org_chart', { p_token: getToken() });
@@ -6609,10 +5959,26 @@ async function api(fn, args, timeoutMs) {
     });
   }
   if (fn === 'hrDeactivate') {
-    var deactReason = args[1] != null ? String(args[1]).trim() : '';
-    return rpc('hr_deactivate_karyawan', deactReason ? { p_token: getToken(), p_nik: args[0], p_reason: deactReason } : { p_token: getToken(), p_nik: args[0] }).catch(function(err) {
+    var payload = (args[1] && typeof args[1] === 'object') ? args[1] : { reason: args[1] };
+    var deactReason = payload.reason != null ? String(payload.reason).trim() : '';
+    var deactDate = payload.date != null ? String(payload.date).trim() : '';
+    var deactCategory = payload.category != null ? String(payload.category).trim() : '';
+    var fullParams = { p_token: getToken(), p_nik: args[0] };
+    if (deactReason) fullParams.p_reason = deactReason;
+    if (deactDate) fullParams.p_deactivated_at = deactDate;
+    if (deactCategory) fullParams.p_reason_category = deactCategory;
+    return rpc('hr_deactivate_karyawan', fullParams).catch(function(err) {
       var em = String(err && err.message || '');
-      if (deactReason && /PGRST202|Could not find|function .* does not exist|parameter|42883/i.test(em)) {
+      if (/PGRST202|Could not find|function .* does not exist|parameter|42883/i.test(em)) {
+        if (deactReason) {
+          return rpc('hr_deactivate_karyawan', { p_token: getToken(), p_nik: args[0], p_reason: deactReason }).catch(function(err2) {
+            var em2 = String(err2 && err2.message || '');
+            if (/PGRST202|Could not find|function .* does not exist|parameter|42883/i.test(em2)) {
+              return rpc('hr_deactivate_karyawan', { p_token: getToken(), p_nik: args[0] });
+            }
+            throw err2;
+          });
+        }
         return rpc('hr_deactivate_karyawan', { p_token: getToken(), p_nik: args[0] });
       }
       throw err;
@@ -6624,11 +5990,23 @@ async function api(fn, args, timeoutMs) {
   throw new Error('API mapping is not configured: ' + fn);
 }
 
+var RH_LOG_ACTIVITY_DEDUPE = Object.create(null);
 function rhLogActivity(action, moduleName, target, detail, status) {
-  return api('logActivity', [action, moduleName, target, detail, status || 'SUCCESS'], 12000).catch(function (e) {
+  if (!getToken()) return Promise.resolve(null);
+  var now = Date.now();
+  var sig = rhActivityLogSignature(rhReadSessionScope(), action, moduleName, target, detail, status || 'SUCCESS');
+  var hit = RH_LOG_ACTIVITY_DEDUPE[sig];
+  if (hit && hit.promise && (now - hit.at) < 15000) return hit.promise;
+  var keys = Object.keys(RH_LOG_ACTIVITY_DEDUPE);
+  if (keys.length >= 64) {
+    keys.forEach(function(k) { if (now - RH_LOG_ACTIVITY_DEDUPE[k].at >= 15000) delete RH_LOG_ACTIVITY_DEDUPE[k]; });
+  }
+  var p = api('logActivity', [action, moduleName, target, detail, status || 'SUCCESS'], 12000).catch(function (e) {
     console.warn('[ReHolz] Log aktivitas tidak tersimpan:', e && e.message || e);
     return null;
   });
+  RH_LOG_ACTIVITY_DEDUPE[sig] = { at: now, promise: p };
+  return p;
 }
 window.rhLogActivity = rhLogActivity;
 
@@ -6665,7 +6043,7 @@ function go(id, fromPop) {
   }
   var scr = document.querySelectorAll('.scr');
   for (var i = 0; i < scr.length; i++) scr[i].classList.remove('on');
-  $(id).classList.add('on'); syncDesktopNav(id);
+  $(id).classList.add('on');
   window.scrollTo(0, 0);
   var tb = $('tabbar');
   if (TABPAGES[id]) {
@@ -6782,6 +6160,7 @@ function applyRoleMenus() {
   if ($('tabEmp')) $('tabEmp').style.display = canViewAdmin ? 'flex' : 'none';
   if ($('menuKaryawanMgr')) $('menuKaryawanMgr').style.display = canViewAdmin ? 'flex' : 'none';
   if ($('menuLokasi')) $('menuLokasi').style.display = canViewAdmin ? 'flex' : 'none';
+  if (typeof syncReimbursementMenuVisibility === 'function') syncReimbursementMenuVisibility();
 }
 
 function doLogin() {
@@ -6810,7 +6189,7 @@ function doLogin() {
     setTimeout(function() { S.freshLogin = false; }, 10000);
     S.user = { nik: res.employee.nik, nama: res.employee.nama, role: res.role, employee: res.employee };
     saveSession();
-    enterApp(); syncDesktopNav('s-home');
+    enterApp();
   }).catch(function(e) {
     clearTimeout(wd);
     b.disabled = false;
@@ -6821,6 +6200,7 @@ function doLogin() {
 
 function doLogout() {
   SESSION_GEN++;
+  try { sessionStorage.removeItem('rh_just_rebooted'); } catch (e) {}
   resetRuntimeState();
   clearAllSession();
   S.user = null;
@@ -6830,34 +6210,35 @@ function doLogout() {
 function enterApp() {
   S.booting = true;
   applyRoleMenus();
-  $('verTxt').textContent = 'Version ' + RH_DISPLAY_VERSION;
-  if (RH_RELEASE_UPGRADE_ACTIVE && S.user && !window.__RH_RELEASE_PREP_STARTED) {
+  $('verTxt').textContent = 'Versi ' + RH_DISPLAY_VERSION;
+  var postRebootWarm = false;
+  try { postRebootWarm = sessionStorage.getItem('rh_just_rebooted') === '1'; } catch (e) {}
+  if (postRebootWarm) {
+    try { sessionStorage.removeItem('rh_just_rebooted'); } catch (e) {}
+  }
+  if ((RH_RELEASE_UPGRADE_ACTIVE || postRebootWarm) && S.user && !window.__RH_RELEASE_PREP_STARTED) {
     window.__RH_RELEASE_PREP_STARTED = true;
     var gen = SESSION_GEN;
     var saved = S.freshLogin ? null : loadLastScreen();
     var target = saved && RESTORABLE.indexOf(saved.scr) >= 0 ? saved.scr : 's-home';
     if (ROLE_GATE[target] && ROLE_GATE[target].indexOf(String(S.user.role || '').toUpperCase()) < 0) target = 's-home';
     showReleaseGate('Memuat data utama...');
-    Promise.resolve(loadBootstrap()).then(function() {
+    Promise.resolve(loadBootstrap({ forcePrewarm: !!postRebootWarm })).then(function() {
       if (stale(gen) || !window.__RH_RELEASE_PREP_STARTED) return;
       try { localStorage.setItem(PREP_CACHE_KEY, '1'); } catch (e) {}
       RH_RELEASE_UPGRADE_ACTIVE = false;
       window.__RH_RELEASE_PREP_STARTED = false;
       hideReleaseGate();
       S.freshLogin = false;
-      go(target); syncDesktopNav(target);
-      loadTeam(); loadMyRequests(); updateBadges();
-      // Pemanasan foto & referensi dipindah ke latar belakang: dashboard langsung tampil,
-      // unduhan massal tidak lagi menahan layar (Fix: dashboard terasa lama karena mengambil terlalu banyak data).
-      prewarmSemiStaticData().catch(function() { return false; });
-      prewarmTimeoffReferenceData().catch(function() { return false; });
+      go(target);
+      updateBadges();
     }).catch(function(e) {
       console.warn('[ReHolz] Release data refresh incomplete; opening with available cache:', e && e.message || e);
       if (stale(gen) || !window.__RH_RELEASE_PREP_STARTED) return;
       RH_RELEASE_UPGRADE_ACTIVE = false;
       window.__RH_RELEASE_PREP_STARTED = false;
       hideReleaseGate();
-      go('s-home'); syncDesktopNav('s-home');
+      go('s-home');
       backgroundLoads();
     });
     // A failed or slow network must not leave the app blocked forever. Cache preparation continues in the background.
@@ -6867,7 +6248,7 @@ function enterApp() {
       RH_RELEASE_UPGRADE_ACTIVE = false;
       window.__RH_RELEASE_PREP_STARTED = false;
       hideReleaseGate();
-      go('s-home'); syncDesktopNav('s-home');
+      go('s-home');
       backgroundLoads();
     }, 15000);
     return;
@@ -6881,7 +6262,6 @@ function enterApp() {
 }
 
 function backgroundLoads() {
-  api('pingServer', [], 15000).catch(function() {});
   scheduleNets();
   // Pulihkan posisi terakhir hanya untuk pratinjau awal; GPS aktual tetap diperbarui.
   restoreGpsCache();
@@ -6908,8 +6288,6 @@ function renderHome() {
   $('homeName').textContent = S.user.nama;
   $('homeAva').innerHTML = avaInner(S.user.nik, S.user.nama, e.facePhotoVer || 0);
   var now = new Date();
-  var welcomeSub = $('dWelcomeSub');
-  if (welcomeSub) welcomeSub.textContent = hariID(now) + ', ' + now.getDate() + ' ' + bulanID(now) + ' ' + now.getFullYear() + ' • Portal HRIS ReHolz - LUCEO';
   $('shiftHeadTitle').textContent = 'Jadwal Shift — ' + hariID(now) + ', ' + now.getDate() + ' ' + bulanID(now) + ' ' + now.getFullYear();
   renderShiftStatus();
   renderFaceBanner();
@@ -7072,6 +6450,7 @@ function refreshAppData() {
   var btn = $('btnRefreshAppData'), label = $('menuRefreshLabel');
   if (btn && btn.disabled) return Promise.resolve(false);
   if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
+  try { sessionStorage.removeItem('rh_just_rebooted'); } catch (e) {}
   try { rhReadInvalidate(); } catch (e) {}
   try { rhLoadWorkRules(true).catch(function() {}); } catch (e) {}
   var setRefreshLabel = function(text) { if (label) label.textContent = text; };
@@ -7196,7 +6575,8 @@ async function rebootApplication() {
 window.openRefreshOptions = openRefreshOptions;
 window.rebootApplication = rebootApplication;
 
-function loadBootstrap() {
+function loadBootstrap(options) {
+  options = options || {};
   var gen = SESSION_GEN;
   return api('getFastBootstrap', [S.user.nik], 30000).then(async function(b) {
     S.booting = false;
@@ -7224,7 +6604,7 @@ function loadBootstrap() {
     var g = ROLE_GATE[cur];
     if (g && g.indexOf(S.user.role) < 0) { go('s-home'); }
     renderHome();
-    // Bootstrap profile is authoritative; refresh the HYBRID-only reimbursement menu after login.
+    // Bootstrap profile is authoritative; refresh the HYBRID/Superadmin reimbursement menu after login.
     syncReimbursementMenuVisibility();
     updateBadges();
     loadTeam();
@@ -7232,7 +6612,7 @@ function loadBootstrap() {
     // Muat aturan kerja & pembatasan area terbaru secara non-blocking.
     rhLoadWorkRules(false).catch(function() {});
     // Warm role-authorized employee summaries and photo bytes in the background; never block dashboard entry.
-    prewarmSemiStaticData().catch(function(e) { console.warn('[ReHolz] Prewarm deferred:', e && e.message || e); });
+    prewarmSemiStaticData({ force: !!options.forcePrewarm }).catch(function(e) { console.warn('[ReHolz] Prewarm deferred:', e && e.message || e); });
     prewarmTimeoffReferenceData();
   }).catch(function(e) {
     S.booting = false;
@@ -7255,10 +6635,6 @@ function updateBadges() {
   if (b) { b.textContent = total > 99 ? '99+' : String(total); b.style.display = total ? 'block' : 'none'; }
   var b2 = $('inboxBadge');
   if (b2) { b2.textContent = pending > 99 ? '99+' : String(pending); b2.style.display = pending ? 'inline-block' : 'none'; }
-  var oldInbox = $('dInboxBadge');
-  if (oldInbox) { oldInbox.textContent = total > 99 ? '99+' : String(total); oldInbox.style.display = total ? 'inline-flex' : 'none'; }
-  var oldBell = $('dNotifDot');
-  if (oldBell) { oldBell.textContent = total > 99 ? '99+' : String(total); oldBell.style.display = total ? 'inline-flex' : 'none'; oldBell.setAttribute('aria-label', total + ' notifikasi atau tugas belum selesai'); }
   var deskBadge = $('rkNotifBadge');
   if (deskBadge) { deskBadge.textContent = total > 99 ? '99+' : String(total); deskBadge.style.display = total ? 'inline-flex' : 'none'; }
 }
@@ -9017,9 +8393,7 @@ var TIMEOFF_LABEL_ID = { CBA:'Baptisan Anak', CH:'Cuti Haid', CIH:'Ibadah Haji',
 // HYBRID reimbursement request module. Backend owns the period, balance reservation, and approval rules.
 var RH_REIMBURSEMENT_STATE = { category:'ENTERTAIN', balance:null, requests:[], loading:false };
 function rhIsHybridUser(){
-  var u=(window.S&&S.user)||{},p=u.employee||u.profile||u;
-  var code=p.job_code||p.jobCode||p.kode_jabatan||u.job_code||u.jobCode||u.kode_jabatan||'';
-  return String(code).trim().toUpperCase()==='HYBRID' && !(typeof isAdminReadOnly==='function' && isAdminReadOnly());
+  return rhReimbursementCanSubmitUser(window.S&&S.user);
 }
 function syncReimbursementMenuVisibility(){
   var visible=rhIsHybridUser();
@@ -9035,22 +8409,11 @@ function reimbursementRpc(fn,params,timeoutMs){
   return rpc(fn,payload,timeoutMs||35000);
 }
 function reimbursementRequestId(row){return String(row&&(row.id||row.request_id||row.requestId)||'').trim();}
-/* Satu aturan kewenangan untuk semua entry point persetujuan Reimbursement.
- * Harus identik dengan process_reimbursement_approval di backend: HYBRID,
- * atasan yang benar pada tahap ATASAN, atau SUPERADMIN pada tahap HR. */
+/* Satu aturan kewenangan untuk semua entry point persetujuan Reimbursement:
+ * atasan yang benar pada tahap ATASAN, atau SUPERADMIN pada tahap HR,
+ * baik untuk pengajuan karyawan HYBRID maupun SUPERADMIN non-HYBRID. */
 function reimbursementCanActApprovalRow(row,user){
-  row=row||{};user=user||S.user||{};
-  var role=String(user.role||'').trim().toUpperCase();
-  var actor=String(user.nik||user.employee_id||user.employeeId||'').trim().toUpperCase();
-  var requester=String(row.employee_id||row.employeeId||row.nik||'').trim().toUpperCase();
-  var status=String(row.status||row.final_status||'').trim().toUpperCase();
-  var stage=String(row.pending_stage||'').trim().toUpperCase();
-  var job=String(row.job_code||row.jobCode||'').trim().toUpperCase();
-  var manager=String(row.approval_line_id||row.approvalLineId||'').trim().toUpperCase();
-  if(!actor||!requester||actor===requester||job!=='HYBRID'||role==='ADMIN')return false;
-  if(status==='PENDING_ATASAN')return (role==='KARYAWAN'||role==='SUPERADMIN')&&stage==='ATASAN'&&!!manager&&manager===actor;
-  if(status==='PENDING_HR')return role==='SUPERADMIN'&&stage==='HR';
-  return false;
+  return rhCanActReimbursementRow(row,user||S.user);
 }
 function reimbursementRequestIsPending(row){
   var status=String(row&&(row.status||row.final_status||row.approval_status)||'').trim().toUpperCase();
@@ -9139,21 +8502,42 @@ function reimbursementCategoryData(){
   var key=RH_REIMBURSEMENT_STATE.category==='ENTERTAIN'?'entertain':'transport';
   return root[key]||root[key.toUpperCase()]||{};
 }
-function loadReimbursementPage(){
+function loadReimbursementPage(force){
   var host=document.getElementById('reimbursementApp');if(!host)return Promise.resolve(null);
-  if(!rhIsHybridUser()){host.innerHTML='<div class="card">Menu Reimbursement hanya tersedia untuk karyawan dengan job code HYBRID.</div>';return Promise.resolve(null);}
+  if(!rhIsHybridUser()){host.innerHTML='<div class="card">Menu Reimbursement tersedia untuk karyawan HYBRID dan Superadmin.</div>';return Promise.resolve(null);}
+  if(force && typeof rhReadInvalidateByFn==='function') rhReadInvalidateByFn(/^hr_get_my_reimbursement_/);
   host.innerHTML='<div class="card">Memuat Reimbursement...</div>';
-  return reimbursementRpc('hr_get_my_reimbursement_balance',{}).then(function(balance){
-    if(!balance||balance.ok===false)throw new Error((balance&&balance.message)||'Data batas Reimbursement tidak dikembalikan backend.');
-    RH_REIMBURSEMENT_STATE.balance=balance;
-    return reimbursementRpc('hr_get_my_reimbursement_requests',{}).then(function(history){
-      if(!history||history.ok===false)throw new Error((history&&history.message)||'Riwayat Reimbursement tidak dikembalikan backend.');
+  return Promise.allSettled([
+    reimbursementRpc('hr_get_my_reimbursement_balance',{}),
+    reimbursementRpc('hr_get_my_reimbursement_requests',{})
+  ]).then(function(results){
+    var balRes=results[0],histRes=results[1];
+    var balance=balRes.status==='fulfilled'?balRes.value:null;
+    var history=histRes.status==='fulfilled'?histRes.value:null;
+    if(history && history.ok!==false){
       RH_REIMBURSEMENT_STATE.requests=Array.isArray(history)?history:(history.requests||history.records||[]);
-      paintReimbursementPage();return balance;
-    });
+    }
+    if(!balance||balance.ok===false){
+      var errObj=balRes.status==='rejected'?balRes.reason:null;
+      var msg=(balance&&balance.message)||(errObj&&errObj.message)||'Data batas Reimbursement tidak dikembalikan backend.';
+      var u=(window.S&&S.user)||{},p=u.employee||u.profile||u;
+      var jobCode=String(p.job_code||p.jobCode||p.kode_jabatan||u.job_code||u.jobCode||'').trim().toUpperCase();
+      var isNonHybridSuperadmin=String(u.role||'').trim().toUpperCase()==='SUPERADMIN'&&jobCode!=='HYBRID';
+      var hint=isNonHybridSuperadmin&&/hybrid/i.test(msg)
+        ? 'Akses Superadmin di aplikasi sudah aktif, tetapi fungsi RPC Supabase (hr_get_my_reimbursement_balance & hr_submit_reimbursement_request) masih membatasi pengajuan hanya untuk job_code = HYBRID.'
+        : 'Pastikan akun memiliki akses HYBRID/Superadmin dan fungsi Reimbursement sudah terpasang pada database.';
+      host.innerHTML='<div class="card"><b>Saldo Reimbursement belum dapat dimuat.</b><p class="reimbursement-muted" style="margin-top:8px;overflow-wrap:anywhere">'+esc(msg)+'</p><p class="reimbursement-muted" style="margin-top:6px">'+esc(hint)+'</p><button class="btn btn-ghost" style="margin-top:12px" onclick="loadReimbursementPage(true)">Coba Lagi</button></div>';
+      return null;
+    }
+    RH_REIMBURSEMENT_STATE.balance=balance;
+    if(!history||history.ok===false){
+      var histErr=histRes.status==='rejected'?histRes.reason:null;
+      throw new Error((history&&history.message)||(histErr&&histErr.message)||'Riwayat Reimbursement tidak dikembalikan backend.');
+    }
+    paintReimbursementPage();return balance;
   }).catch(function(e){
     var msg=String(e&&e.message||e||'Kesalahan tidak diketahui');
-    host.innerHTML='<div class="card"><b>Saldo Reimbursement belum dapat dimuat.</b><p class="reimbursement-muted" style="margin-top:8px;overflow-wrap:anywhere">'+esc(msg)+'</p><p class="reimbursement-muted">Pastikan akun memiliki job code HYBRID dan fungsi Reimbursement sudah terpasang pada database.</p><button class="btn btn-ghost" style="margin-top:12px" onclick="loadReimbursementPage()">Coba Lagi</button></div>';
+    host.innerHTML='<div class="card"><b>Saldo Reimbursement belum dapat dimuat.</b><p class="reimbursement-muted" style="margin-top:8px;overflow-wrap:anywhere">'+esc(msg)+'</p><p class="reimbursement-muted">Pastikan akun memiliki akses HYBRID/Superadmin dan fungsi Reimbursement sudah terpasang pada database.</p><button class="btn btn-ghost" style="margin-top:12px" onclick="loadReimbursementPage(true)">Coba Lagi</button></div>';
     return null;
   });
 }
@@ -9216,7 +8600,7 @@ function paintReimbursementPage(){
         '<footer class="reimbursement-form-footer"><span>Pastikan tanggal, nominal, dan bukti transaksi sudah benar.</span><button class="btn btn-blue reimbursement-submit" id="rhReimbursementSubmit" type="button" onclick="submitReimbursementRequest()">Ajukan</button></footer>'+
       '</section>'+
       '<aside class="card reimbursement-history-panel" aria-labelledby="rhReimbursementHistoryTitle">'+
-        '<header class="reimbursement-history-head"><div><span class="reimbursement-eyebrow">PEMANTAUAN</span><h3 id="rhReimbursementHistoryTitle">Riwayat Pengajuan</h3><p>Periksa status pengajuan sebelumnya.</p></div><button class="btn btn-ghost reimbursement-refresh" type="button" onclick="loadReimbursementPage()" aria-label="Muat ulang riwayat">Muat ulang</button></header>'+
+        '<header class="reimbursement-history-head"><div><span class="reimbursement-eyebrow">PEMANTAUAN</span><h3 id="rhReimbursementHistoryTitle">Riwayat Pengajuan</h3><p>Periksa status pengajuan sebelumnya.</p></div><button class="btn btn-ghost reimbursement-refresh" type="button" onclick="loadReimbursementPage(true)" aria-label="Muat ulang riwayat">Muat ulang</button></header>'+
         '<div class="reimbursement-history-list">'+(history||'<div class="reimbursement-history-empty"><span class="reimbursement-history-empty-icon">↗</span><b>Belum ada pengajuan</b><span>Pengajuan yang Anda kirim akan tampil di sini.</span></div>')+'</div>'+
       '</aside>'+
     '</div>';
@@ -9239,7 +8623,7 @@ function updateReimbursementSubmitButton(){
   if(overNote){overNote.style.display=over?'block':'none';overNote.classList.toggle('is-visible',over);}
 }
 function submitReimbursementRequest(){
-  if(!rhIsHybridUser()){toast('Reimbursement hanya tersedia untuk job code HYBRID.');return;}
+  if(!rhIsHybridUser()){toast('Reimbursement hanya tersedia untuk karyawan HYBRID dan Superadmin.');return;}
   var dateEl=document.getElementById('rhReimbursementDate'),amountEl=document.getElementById('rhReimbursementAmount'),noteEl=document.getElementById('rhReimbursementNote'),fileEl=document.getElementById('rhReimbursementFile');
   var amount=Number(amountEl&&amountEl.value||0),date=String(dateEl&&dateEl.value||''),note=String(noteEl&&noteEl.value||'').trim(),category=RH_REIMBURSEMENT_STATE.category;
   var available=Number(reimbursementCategoryData().available||0),over=amount>available;
@@ -10258,7 +9642,11 @@ var RH_DEACTIVATE_CTX = null;
 function closeDeactivateModal() {
   var ov = document.getElementById('ovDeactivateModal');
   if (ov) { ov.style.display = 'none'; ov.classList.remove('on'); }
+  var dateEl = document.getElementById('rhDeactivateDate');
+  var catEl = document.getElementById('rhDeactivateCategory');
   var err = document.getElementById('rhDeactivateErr');
+  if (dateEl) dateEl.value = '';
+  if (catEl) catEl.value = '';
   if (err) { err.style.display = 'none'; err.textContent = ''; }
   var btn = document.getElementById('rhDeactivateConfirmBtn');
   if (btn) { btn.disabled = false; btn.textContent = 'Konfirmasi Nonaktifkan'; }
@@ -10271,34 +9659,44 @@ function bindDeactivateModalEvents() {
   var closeBtn = document.getElementById('rhDeactivateCloseBtn');
   var cancelBtn = document.getElementById('rhDeactivateCancelBtn');
   var confirmBtn = document.getElementById('rhDeactivateConfirmBtn');
+  var dateEl = document.getElementById('rhDeactivateDate');
+  var catEl = document.getElementById('rhDeactivateCategory');
   var reasonEl = document.getElementById('rhDeactivateReason');
   if (closeBtn) closeBtn.addEventListener('click', closeDeactivateModal);
   if (cancelBtn) cancelBtn.addEventListener('click', closeDeactivateModal);
   ov.addEventListener('click', function (ev) { if (ev.target === ov) closeDeactivateModal(); });
-  if (reasonEl) reasonEl.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Escape') closeDeactivateModal();
-    if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); if (confirmBtn) confirmBtn.click(); }
+  [dateEl, catEl, reasonEl].forEach(function (field) {
+    if (!field) return;
+    field.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') closeDeactivateModal();
+      if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); if (confirmBtn) confirmBtn.click(); }
+    });
   });
   if (confirmBtn) confirmBtn.addEventListener('click', function () {
     if (!RH_DEACTIVATE_CTX) return;
     var ctx = RH_DEACTIVATE_CTX;
-    var val = rhNormalizeDeactivateReason(reasonEl ? reasonEl.value : '');
+    var val = rhNormalizeDeactivateReason({
+      date: dateEl ? dateEl.value : '',
+      category: catEl ? catEl.value : '',
+      note: reasonEl ? reasonEl.value : ''
+    });
     var err = document.getElementById('rhDeactivateErr');
     if (!val.ok) {
       if (err) { err.textContent = val.message; err.style.display = 'block'; }
-      if (reasonEl) reasonEl.focus();
+      if (!val.date || !/^\d{4}-\d{2}-\d{2}$/.test(val.date)) { if (dateEl) dateEl.focus(); }
+      else if (!val.category) { if (catEl) catEl.focus(); }
+      else if (reasonEl) { reasonEl.focus(); }
       return;
     }
     if (err) { err.style.display = 'none'; err.textContent = ''; }
     confirmBtn.disabled = true;
     confirmBtn.textContent = 'Memproses...';
-    api('hrDeactivate', [ctx.nik, val.reason]).then(function (r) {
+    api('hrDeactivate', [ctx.nik, { reason: val.reason, date: val.date, category: val.category, note: val.note }]).then(function (r) {
       try { rhLogActivity('DEACTIVATE', 'EMPLOYEE', ctx.nik, 'Nonaktifkan akun: ' + val.reason, 'OK'); } catch (e) {}
       var cb = ctx.onSuccess;
       closeDeactivateModal();
       var okMsg = (r && r.message) ? r.message : ('Karyawan ' + ctx.nik + ' dinonaktifkan.');
-      if (document.body.classList.contains('rh-desk-on') && window.RHDeskApi && typeof toast === 'function') toast(okMsg);
-      else toast(okMsg);
+      toast(okMsg);
       try { if (typeof loadKaryawanMgr === 'function') loadKaryawanMgr(true); } catch (e) {}
       if (typeof cb === 'function') { try { cb(val.reason, r); } catch (e) {} }
     }).catch(function (e) {
@@ -10318,15 +9716,20 @@ function karDeactivate(nik, onSuccess) {
   var emp = (DATA.karList || []).find(function (x) { return String(x.nik || x.employee_id || '') === String(nik); });
   var targetText = emp && emp.nama ? (emp.nama + ' (' + nik + ')') : ('NIK / ID: ' + nik);
   var targetEl = document.getElementById('rhDeactivateTarget');
+  var dateEl = document.getElementById('rhDeactivateDate');
+  var catEl = document.getElementById('rhDeactivateCategory');
   var reasonEl = document.getElementById('rhDeactivateReason');
   var err = document.getElementById('rhDeactivateErr');
+  var defaultDate = typeof jakartaTodayISO === 'function' ? jakartaTodayISO() : todayISO();
   if (targetEl) targetEl.textContent = targetText;
+  if (dateEl) dateEl.value = defaultDate;
+  if (catEl) catEl.value = '';
   if (reasonEl) reasonEl.value = '';
   if (err) { err.style.display = 'none'; err.textContent = ''; }
   RH_DEACTIVATE_CTX = { nik: String(nik || ''), onSuccess: typeof onSuccess === 'function' ? onSuccess : null };
   ov.style.display = 'flex';
   ov.classList.add('on');
-  setTimeout(function () { if (reasonEl) reasonEl.focus(); }, 40);
+  setTimeout(function () { if (catEl) catEl.focus(); else if (reasonEl) reasonEl.focus(); }, 40);
 }
 window.karDeactivate = karDeactivate;
 window.closeDeactivateModal = closeDeactivateModal;
@@ -10602,7 +10005,7 @@ async function markAllMyNotificationsReadUi(items, source) {
       RH_NOTIF_STATE.unreadCountAuthoritative = true;
     }
     RH_NOTIF_STATE.mobileAt = Date.now();
-    RH_NOTIF_STATE.desktopAt = Date.now();
+    if (RH_NOTIF_STATE.desktopPersonalLoaded) RH_NOTIF_STATE.desktopAt = Date.now();
     var paneAfter = $('paneNotif'); if (paneAfter) RH_NOTIF_STATE.mobileHtml = paneAfter.innerHTML;
     updateBadges();
     if (typeof window.paintDeskNotifItems === 'function') window.paintDeskNotifItems();
@@ -11424,7 +10827,7 @@ function bootApp() {
       if (sess && sess.nik) {
         S.user = sess;
         SESSION_GEN++;
-        enterApp(); syncDesktopNav('s-home');
+        enterApp();
         markBootOk();
       } else if (token) {
         var gen = SESSION_GEN;
@@ -11433,7 +10836,7 @@ function bootApp() {
           S.user = { nik: r.profile.nik, nama: r.profile.nama, role: r.profile.role, employee: r.profile };
           DATA.faceVer[S.user.nik] = r.profile.facePhotoVer || 0;
           saveSession();
-          enterApp(); syncDesktopNav('s-home');
+          enterApp();
           markBootOk();
         }).catch(function() {
           S.booting = false;
@@ -11458,7 +10861,7 @@ setTimeout(function() {
     var sess = loadSession();
     if (sess && sess.nik) {
       S.user = sess;
-      enterApp(); syncDesktopNav('s-home');
+      enterApp();
     } else {
       showLogin();
     }
@@ -11682,6 +11085,7 @@ Object.assign(window, {
   // trigger the global generic-error toast on page activation/reload.
   reimbursementRpc: reimbursementRpc,
   reimbursementRequestId: reimbursementRequestId,
+  reimbursementRequestIsPending: reimbursementRequestIsPending,
   reimbursementCanActApprovalRow: reimbursementCanActApprovalRow,
   reimbursementDecisionConfirmed: reimbursementDecisionConfirmed,
   loadMyReimbursementRequests: loadMyReimbursementRequests,
@@ -11689,41 +11093,10 @@ Object.assign(window, {
   paintReimbursementPage: paintReimbursementPage,
   setReimbursementCategory: setReimbursementCategory,
   updateReimbursementSubmitButton: updateReimbursementSubmitButton,
-  submitReimbursementRequest: submitReimbursementRequest
+  submitReimbursementRequest: submitReimbursementRequest,
+  localNotifs: localNotifs
 });
 window.ReimbursementMoney = reimbursementMoney;
-
-
-
-function syncDesktopNav(id) {
-  var dItems = document.querySelectorAll('.d-nav-item');
-  for (var i = 0; i < dItems.length; i++) {
-    var target = dItems[i].getAttribute('data-scr');
-    if (target === id) {
-      dItems[i].classList.add('active');
-    } else {
-      dItems[i].classList.remove('active');
-    }
-  }
-  var dSb = $('desktopSidebar');
-  var dTb = $('desktopTopbar');
-  if (id === 's-splash' || id === 's-login') {
-    if (dSb) dSb.style.display = 'none';
-    if (dTb) dTb.style.display = 'none';
-  } else {
-    if (dSb) dSb.style.display = '';
-    if (dTb) dTb.style.display = '';
-  }
-  if (S.user) {
-    if ($('dUserName')) $('dUserName').textContent = S.user.nama || '-';
-    if ($('dUserRole')) $('dUserRole').textContent = S.user.role || '-';
-    if ($('dUserAva')) {
-      var n = (S.user.nama || '-').trim().split(' ');
-      var ini = (n[0][0] + (n[1] ? n[1][0] : '')).toUpperCase();
-      $('dUserAva').textContent = ini;
-    }
-  }
-}
 
 
 function downloadAppHtml() {
@@ -11756,17 +11129,6 @@ function downloadAppHtml() {
     });
 }
 
-</script>
-
-<script>
-function showHrPlaceholder(title, group, description) {
-  document.querySelectorAll('.rh-placeholder-shade').forEach(function(el){el.remove();});
-  var shade=document.createElement('div'); shade.className='rh-placeholder-shade';
-  shade.innerHTML='<section class="rh-placeholder-card" role="dialog" aria-modal="true" aria-labelledby="rh-placeholder-title"><div class="rh-placeholder-kicker">ReHolz HRIS · '+String(group).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];})+'</div><h2 id="rh-placeholder-title">'+String(title).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];})+'</h2><p>'+String(description).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];})+'</p><div class="rh-placeholder-note">Modul ini belum tersedia.</div><div class="rh-placeholder-actions"><button type="button" onclick="this.parentNode.parentNode.parentNode.remove()">Kembali</button></div></section>';
-  shade.addEventListener('click',function(e){if(e.target===shade)shade.remove();});
-  document.addEventListener('keydown',function esc(e){if(e.key==='Escape'){shade.remove();document.removeEventListener('keydown',esc);}});
-  document.body.appendChild(shade);
-}
 </script>
 
 
@@ -11869,16 +11231,8 @@ function showHrPlaceholder(title, group, description) {
 @media (max-width: 1023.98px) {
   .rh-lg-brand, .rh-lg-head { display: none !important; }
 }
-/* Saat layar login aktif di desktop, sidebar/topbar lama disembunyikan */
-@media (min-width: 1024px) {
-  body:has(#s-login.on) .desktop-sidebar,
-  body:has(#s-login.on) .desktop-topbar { display: none !important; }
-}
-
 /* ---------- Karyawan (non HR/Admin) di desktop: tetap layout mobile ---------- */
 @media (min-width: 1024px) {
-  body.rh-role-staff .desktop-sidebar,
-  body.rh-role-staff .desktop-topbar { display: none !important; }
   body.rh-role-staff .scr:not(#s-splash):not(#s-login) {
     padding-top: 0 !important;
     max-width: 560px;
@@ -11902,9 +11256,7 @@ function showHrPlaceholder(title, group, description) {
 @media (min-width: 1024px) {
   body.rh-desk-on #rhDesk { display: block; }
   body.rh-desk-on .scr,
-  body.rh-desk-on #tabbar,
-  body.rh-desk-on .desktop-sidebar,
-  body.rh-desk-on .desktop-topbar { display: none !important; }
+  body.rh-desk-on #tabbar { display: none !important; }
   body.rh-desk-on { background: #F2F7F4; }
 
   #rhDesk {
@@ -13085,7 +12437,7 @@ function showHrPlaceholder(title, group, description) {
     rules: ['Aturan Pekerjaan & Area', ''],
     cuti: ['Rekap Time Off', 'Rekapitulasi Ketidak Hadiran Karyawan'],
     timeoffRequest: ['Cuti Karyawan', 'Daftar pengajuan cuti karyawan'],
-    reimbursementRequest: ['Pengajuan Reimbursement', 'Pengajuan dan riwayat reimbursement khusus karyawan Hybrid'],
+    reimbursementRequest: ['Pengajuan Reimbursement', 'Pengajuan dan riwayat reimbursement untuk karyawan Hybrid dan Superadmin'],
     'my-approvals': ['Menunggu Persetujuan', 'Tugas yang membutuhkan tindakan dan pemantauan seluruh pengajuan'],
     loc: ['Lokasi Kantor', 'Lokasi presensi dan radius area per cabang'],
     lap: ['Laporan HR', ''],
@@ -13164,7 +12516,8 @@ function showHrPlaceholder(title, group, description) {
     adminNotice.style.display=(window.S&&S.user&&String(S.user.role||'').toUpperCase()==='ADMIN')?'block':'none';
     goPage(cur);
     if (window.rhPwa && typeof window.rhPwa.syncUi === 'function') window.rhPwa.syncUi();
-    if (!isDesktopLimited() || isDesktopApprover()) {
+    var dashCacheValid = !!(dashCache.at && (Date.now() - dashCache.at) < 300000);
+    if ((!isDesktopLimited() || isDesktopApprover()) && (cur !== 'dash' || dashCacheValid)) {
       refreshBadge();
     }
   }
@@ -13257,6 +12610,7 @@ function showHrPlaceholder(title, group, description) {
     // Legacy approval notifications may still use the old 'apr' destination.
     // Route them into the personal action inbox; the all-pending page remains view-only.
     if (p === 'apr' || p === 'pending') p = 'my-approvals';
+    if (p === 'reimbursement') p = 'reimbursementRequest';
     if (!TITLES[p]) p = 'dash';
     if (!desktopPageAllowed(p)) p = isDesktopApprover() ? 'dash' : 'timeoffRequest';
     cur = p;
@@ -13284,7 +12638,7 @@ function showHrPlaceholder(title, group, description) {
       users: ['Manajemen User', ''],
       lap: ['Laporan HR', ''],
       manage: ['Manajemen Data', ''],
-      reimbursementRequest: ['Pengajuan Reimbursement', 'Ajukan dan pantau reimbursement karyawan Hybrid'],
+      reimbursementRequest: ['Pengajuan Reimbursement', 'Ajukan dan pantau reimbursement untuk karyawan Hybrid dan Superadmin'],
     };
     var heading = headerTitles[p] || null;
     var limitedAccess = !desktopPageAllowed(p);
@@ -14111,12 +13465,25 @@ function showHrPlaceholder(title, group, description) {
       dashCache.ap = rs[0] || dashCache.ap || null;
       var dir = rs[1];
       var dirRows = Array.isArray(dir) ? dir : (dir && (Array.isArray(dir.list) ? dir.list : (Array.isArray(dir.data) ? dir.data : null)));
-      if (dirRows) dashCache.employeeList = dirRows.map(function (x) { return empNormalize(x); });
-      dashCache.at = Date.now();
-      paintDash(el);
-      fillDashToday(false);
-      loadDashboardPanels(false);
-      refreshBadge({ data: dashCache.ap || {} });
+      if (dirRows) {
+        dashCache.employeeList = dirRows.map(function (x) { return empNormalize(x); });
+        dashCache.at = Date.now();
+        paintDash(el);
+        fillDashToday(false);
+        loadDashboardPanels(false);
+        refreshBadge({ data: dashCache.ap || {} });
+        return null;
+      }
+      var curRole = (window.S && S.user && S.user.role) || 'KARYAWAN';
+      return api('getKaryawanSummary', [curRole], 20000).catch(function () { return null; }).then(function (sum) {
+        var sumRows = Array.isArray(sum) ? sum : (sum && Array.isArray(sum.list) ? sum.list : (sum && Array.isArray(sum.data) ? sum.data : null));
+        if (sumRows) dashCache.employeeList = sumRows.map(function (x) { return empNormalize(x); });
+        dashCache.at = Date.now();
+        paintDash(el);
+        fillDashToday(false);
+        loadDashboardPanels(false);
+        refreshBadge({ data: dashCache.ap || {} });
+      });
     }).catch(function () {
       // Keep a useful dashboard from the current employee cache if an optional source is offline.
       dashCache.at = Date.now();
@@ -14372,7 +13739,7 @@ function showHrPlaceholder(title, group, description) {
       return '#B77932';
     }
     if (kind === 'status') {
-      if (l === 'permanen' || l === 'permanent') return '#007850';
+      if (l === 'tetap' || l === 'permanen' || l === 'permanent') return '#007850';
       if (l === 'kontrak' || l === 'contract') return '#B77932';
       if (l === 'alih daya' || l === 'outsourcing') return '#3FA877';
       if (l === 'magang' || l === 'intern') return '#92C9A7';
@@ -14665,8 +14032,8 @@ function showHrPlaceholder(title, group, description) {
   function paintDash(el) {
     var list = Array.isArray(dashCache.employeeList) ? dashCache.employeeList : (DATA.karList || []);
     el.dataset.filled = '1';
-    var statusRows = collectCounts(list, function (x) { return normEmployment(valueOfAny(x, ['statusKerja', 'employment_status', 'employmentStatus', 'status_kerja'])); }, ['Permanent', 'Contract', 'Outsourcing', 'Intern', 'Not set']);
-    var levelRows = collectCounts(list, function (x) { var raw = valueOfAny(x, ['level', 'job_level', 'jobLevel', 'job_level_name']); return !raw || /^(belum diisi|not set|n\/a|-)$/i.test(String(raw).trim()) ? 'Not set' : String(raw).toUpperCase(); }, ['SUPERVISOR', 'STAFF', 'MANAGER', 'Not set']);
+    var statusRows = collectCounts(list, function (x) { return normEmployment(valueOfAny(x, ['statusKerja', 'employment_status', 'employmentStatus', 'status_kerja'])); }, ['Tetap', 'Kontrak', 'Alih Daya', 'Magang', 'Belum diisi']);
+    var levelRows = collectCounts(list, function (x) { var raw = valueOfAny(x, ['level', 'job_level', 'jobLevel', 'job_level_name']); return !raw || /^(belum diisi|not set|n\/a|-)$/i.test(String(raw).trim()) ? 'Belum diisi' : String(raw).toUpperCase(); }, ['SUPERVISOR', 'STAFF', 'MANAGER', 'Belum diisi']);
     el.innerHTML =
       '<div class="rk-grid rk-g4 rk-dash-stat-strip" style="margin-bottom:16px">' +
         statCard('g', 'Total Karyawan', list.length, 'Seluruh data terdaftar', null, 'rkDashStatTotal') +
@@ -15834,7 +15201,7 @@ function showHrPlaceholder(title, group, description) {
         if(typeof window.rhRpc!=='function'){out.textContent='Detail tidak tersedia: RPC broker tidak ditemukan.';return;}
         attMonitorState.noInDetailPromise=window.rhRpc('hr_get_attendance_summary',{p_start_date:attMonitorState.from,p_end_date:attMonitorState.to},90000).then(function(payload){
           var list=payload&&payload.records||[];
-          var rows=list.filter(function(r){return String(r.date||'')<today&&r.expected_workday&&!r.has_clock_in&&!r.time_off_code;}).map(function(r){return {employee_name:r.full_name,employee_id:r.employee_id,date:r.date,shift:r.shift};});
+          var rows=list.filter(function(r){var d=String(r.date||'').slice(0,10);return d>=attMonitorState.from&&d<=attMonitorState.to&&d<=today&&(r.expected_workday===true||r.expected_workday===1)&&!r.has_clock_in&&!r.time_off_code;}).map(function(r){return {employee_name:r.full_name,employee_id:r.employee_id,date:r.date,shift:r.shift};});
           if(attMonitorState.noInDetailKey===detailKey)attMonitorState.noInDetailRows=rows;
           return rows;
         }).catch(function(error){if(attMonitorState.noInDetailKey===detailKey)attMonitorState.noInDetailPromise=null;throw error;}).then(function(rows){if(attMonitorState.noInDetailKey===detailKey)attMonitorState.noInDetailPromise=null;return rows;});
@@ -15884,6 +15251,21 @@ function showHrPlaceholder(title, group, description) {
       attMonitorState.loaded=true;
       paintAttendanceMonitoringSummary(payload,attMonitorState.rows);
       paintAttendanceMonitoringRows();
+      if(attMonSummary(payload,attMonitorState.rows).noIn==null && typeof window.rhRpc==='function'){
+        var detailKey=attMonitorState.noInDetailKey;
+        var today=attMonLocalISO(new Date());
+        attMonitorState.noInDetailPromise=window.rhRpc('hr_get_attendance_summary',{p_start_date:from,p_end_date:to},90000).then(function(summaryPayload){
+          var sumList=summaryPayload&&summaryPayload.records||[];
+          var missingRows=sumList.filter(function(r){var d=String(r.date||'').slice(0,10);return d>=from&&d<=to&&d<=today&&(r.expected_workday===true||r.expected_workday===1)&&!r.has_clock_in&&!r.time_off_code;}).map(function(r){return {employee_name:r.full_name,employee_id:r.employee_id,date:r.date,shift:r.shift};});
+          if(attMonitorState.noInDetailKey===detailKey){
+            attMonitorState.noInDetailRows=missingRows;
+            attMonitorState.noInDetailPromise=null;
+            var noInEl=document.getElementById('rkAttMetric_noIn');
+            if(noInEl)noInEl.textContent=String(missingRows.length);
+          }
+          return missingRows;
+        }).catch(function(){if(attMonitorState.noInDetailKey===detailKey)attMonitorState.noInDetailPromise=null;return null;});
+      }
       var count=document.getElementById('rkAttMonitorCount');
       if(count)count.textContent=attMonitorState.rows.length+' data';
     }).catch(function(error){
@@ -16217,21 +15599,26 @@ function showHrPlaceholder(title, group, description) {
   function paintPendingTrackingRows() {
     var body=document.getElementById('rkPendingBody'); if(!body)return;
     var q=String(pendingTrackUI.q||'').trim().toLowerCase(),selectedDate=String(pendingTrackUI.date||'');
+    function fmtRow(x) {
+      if (typeof window.rhFormatPendingTrackingDisplay === 'function') return window.rhFormatPendingTrackingDisplay(x);
+      return { kindLabel: x.kind_label || x.kind || '—', detail: x.detail || '—', branch: x.branch || '—' };
+    }
     var rows=(pendingTrackUI.rows||[]).filter(function(x){
       if(pendingTrackUI.kind && String(x.kind||'')!==pendingTrackUI.kind)return false;
       if(pendingTrackUI.stage && String(x.stage||'')!==pendingTrackUI.stage)return false;
       if(!pendingTrackDateMatches(x.work_date||x.request_date,selectedDate))return false;
       if(!q)return true;
-      return [x.employee_name,x.employee_id,x.kind_label,x.detail,x.work_date,x.request_date,x.branch,x.pending_with].join(' ').toLowerCase().indexOf(q)>=0;
+      var disp=fmtRow(x);
+      return [x.employee_name,x.employee_id,disp.kindLabel,disp.detail,x.work_date,x.request_date,disp.branch,x.pending_with].join(' ').toLowerCase().indexOf(q)>=0;
     });
     if(!rows.length){body.innerHTML='<tr><td colspan="7"><div class="rk-empty">Tidak ada pending sesuai filter.</div></td></tr>';return;}
     body.innerHTML=rows.map(function(x){
-      var kind=String(x.kind||''); var stage=String(x.stage||'');
+      var stage=String(x.stage||''), disp=fmtRow(x);
       return '<tr><td style="white-space:nowrap">'+escH(x.submitted_at||'—')+'</td>'+
         '<td><b>'+escH(x.employee_name||'—')+'</b><div class="rk-card-sub">'+escH(x.employee_id||'')+'</div></td>'+
-        '<td><span class="rk-pending-type">'+escH(x.kind_label||kind||'—')+'</span><div style="margin-top:5px">'+escH(x.detail||'—')+'</div></td>'+
+        '<td><span class="rk-pending-type">'+escH(disp.kindLabel)+'</span><div style="margin-top:5px">'+escH(disp.detail)+'</div></td>'+
         '<td style="white-space:nowrap">'+escH(x.work_date||'—')+'</td>'+
-        '<td>'+escH(x.branch||'—')+'</td>'+
+        '<td>'+escH(disp.branch)+'</td>'+
         '<td><span class="rk-pending-stage">'+escH(stage==='HR'?'Menunggu HR':'Menunggu Atasan')+'</span></td>'+
         '<td>'+escH(x.pending_with||'—')+'</td></tr>';
     }).join('');
@@ -16286,7 +15673,7 @@ function renderMyApprovalsPage(){
   function paintMyApprovalsPage(){
     var el=document.getElementById('rkMyApprovalActions');if(!el)return;var rows=myApprovalUI.rows||[],reportHtml=myApprovalBatchReportHtml();
     if(!rows.length){el.innerHTML=reportHtml+'<div class="rk-card"><div class="rk-empty">Tidak ada pengajuan yang menunggu tindakan Anda.</div></div>';return;}
-    var html=reportHtml+'<div class="rk-toolbar"><button type="button" class="rk-btn ghost" id="rkMyApprovalReload">Muat Ulang</button><button type="button" class="rk-btn ghost" id="rkMyApprovalSelectAll">Pilih Semua ('+rows.length+')</button><span id="rkMyApprovalSelectedCount" class="rk-card-sub" style="font-weight:800;min-width:100px">0 pengajuan dipilih</span><span style="flex:1"></span><button type="button" class="rk-btn" id="rkMyApprovalBulk" disabled>Setujui Terpilih (0)</button></div><div class="rk-card"><div class="rk-card-sub">Centang pengajuan untuk memberi nomor urut pilihan. Klik <b>Setujui Terpilih</b> untuk langsung memproses semua yang dipilih; tidak ada konfirmasi kedua. Hasil tiap pengajuan tetap divalidasi backend dan ditampilkan terpisah.</div>'+rows.map(function(item){
+    var html=reportHtml+'<div class="rk-toolbar"><button type="button" class="rk-btn ghost" id="rkMyApprovalReload">Muat Ulang</button><button type="button" class="rk-btn ghost" id="rkMyApprovalSelectAll">Pilih Semua ('+rows.length+')</button><span id="rkMyApprovalSelectedCount" class="rk-card-sub" style="font-weight:800;min-width:100px">0 pengajuan dipilih</span><span style="flex:1"></span><button type="button" class="rk-btn" id="rkMyApprovalBulk" disabled>Setujui Terpilih (0)</button></div><div class="rk-card">'+rows.map(function(item){
       var key=myApprovalKey(item.kind,item.id),checked=!!myApprovalUI.selected[key],selectionNo=myApprovalSelectionNumber(key),numberHtml='<span class="rk-appr-selected-number" data-my-approval-number="'+escH(key)+'" style="display:'+(selectionNo?'inline-flex':'none')+';min-width:22px;height:22px;align-items:center;justify-content:center;border-radius:50%;background:#007850;color:#fff;font-size:11px;font-weight:800;flex:0 0 22px">'+(selectionNo||'')+'</span>',row=item.row||{};
       var inner=aprItem(row,item.kind);
       return '<div class="rk-appr-select-row" data-my-approval-item-key="'+escH(key)+'"><label class="rk-appr-select-box"><input type="checkbox" data-my-approval-key="'+escH(key)+'" '+(checked?'checked':'')+'>'+numberHtml+'</label>'+inner+'</div>';
@@ -18593,8 +17980,8 @@ function saveReimbursementLimits(){
 }
 function renderIncentiveLimitsPage(){
   var el=document.getElementById('rkp-incentive-reimbursement');if(!el)return;
-  el.innerHTML='<div class="rk-formula-intro"><div><span class="rk-sig-kicker">KONFIGURASI REIMBURSEMENT</span><h2>Batas Reimbursement</h2><p>Atur batas per kategori untuk pengeluaran karyawan HYBRID saat menjamu buyer atau tamu. Batas mengikuti periode payroll tanggal 6–5, berdiri sendiri, dan tidak dapat saling dipinjam.</p></div><div class="rk-formula-role-pill">'+(isSuperAdminRole()?'MODE UBAH · SUPERADMIN':'MODE LIHAT')+'</div></div>'+
-    '<section class="rk-card rk-formula-card"><div class="rk-formula-card-head"><div><h3>Batas bulanan per kategori</h3><p>Realisasi yang disetujui menjadi nilai yang masuk rekap insentif. Saldo dan batas bukan komponen payroll.</p></div><span class="rk-formula-tag">HYBRID</span></div><div class="rk-incentive-grid"><label>Entertain per periode payroll (Rp)<input class="rk-in" id="rkReimbursementEntertainLimit" type="number" min="0" step="1000" value="1800000" '+(isSuperAdminRole()?'':'disabled')+'></label><label>Transport per periode payroll (Rp)<input class="rk-in" id="rkReimbursementTransportLimit" type="number" min="0" step="1000" value="1200000" '+(isSuperAdminRole()?'':'disabled')+'></label></div><div class="rk-toolbar"><div id="rkReimbursementLimitNote" class="rk-incentive-note">Memuat batas tersimpan...</div><span style="flex:1"></span><button class="rk-btn" id="rkReimbursementLimitSave" type="button" '+(isSuperAdminRole()?'':'disabled')+'>Simpan Batas Reimbursement</button></div></section>'+
+  el.innerHTML='<div class="rk-formula-intro"><div><span class="rk-sig-kicker">KONFIGURASI REIMBURSEMENT</span><h2>Batas Reimbursement</h2><p>Atur batas per kategori untuk pengeluaran karyawan HYBRID dan Superadmin saat menjamu buyer atau tamu. Batas mengikuti periode payroll tanggal 6–5, berdiri sendiri, dan tidak dapat saling dipinjam.</p></div><div class="rk-formula-role-pill">'+(isSuperAdminRole()?'MODE UBAH · SUPERADMIN':'MODE LIHAT')+'</div></div>'+
+    '<section class="rk-card rk-formula-card"><div class="rk-formula-card-head"><div><h3>Batas bulanan per kategori</h3><p>Realisasi yang disetujui menjadi nilai yang masuk rekap insentif. Saldo dan batas bukan komponen payroll.</p></div><span class="rk-formula-tag">HYBRID &amp; SUPERADMIN</span></div><div class="rk-incentive-grid"><label>Entertain per periode payroll (Rp)<input class="rk-in" id="rkReimbursementEntertainLimit" type="number" min="0" step="1000" value="1800000" '+(isSuperAdminRole()?'':'disabled')+'></label><label>Transport per periode payroll (Rp)<input class="rk-in" id="rkReimbursementTransportLimit" type="number" min="0" step="1000" value="1200000" '+(isSuperAdminRole()?'':'disabled')+'></label></div><div class="rk-toolbar"><div id="rkReimbursementLimitNote" class="rk-incentive-note">Memuat batas tersimpan...</div><span style="flex:1"></span><button class="rk-btn" id="rkReimbursementLimitSave" type="button" '+(isSuperAdminRole()?'':'disabled')+'>Simpan Batas Reimbursement</button></div></section>'+
     '<div class="rk-note" style="margin-top:12px">Overbudget tetap melalui alur persetujuan yang saat ini berlaku. Tidak ada perubahan spending authority dalam rilis ini.</div>';
   loadReimbursementLimits();
   var save=document.getElementById('rkReimbursementLimitSave');if(save)save.addEventListener('click',saveReimbursementLimits);
@@ -19973,7 +19360,7 @@ function renderIncentiveFormulaPage(){
     paintDeskNotifItems();
     if (activeDeskNotifTab === 'personal') {
       var userKey = String(window.S && S.user && S.user.nik || '');
-      var personalFresh = RH_NOTIF_STATE.desktopUser === userKey && RH_NOTIF_STATE.desktopAt && (Date.now() - RH_NOTIF_STATE.desktopAt < 180000);
+      var personalFresh = RH_NOTIF_STATE.desktopUser === userKey && RH_NOTIF_STATE.desktopPersonalLoaded === true && RH_NOTIF_STATE.desktopAt && (Date.now() - RH_NOTIF_STATE.desktopAt < 180000);
       if (!personalFresh) renderDeskNotifications(false);
       else if (typeof window.markAllMyNotificationsReadUI === 'function') window.markAllMyNotificationsReadUI((RH_NOTIF_STATE.desktopItems && RH_NOTIF_STATE.desktopItems.personal) || [], 'desktop-tab-open').catch(function () {});
     }
@@ -20057,7 +19444,7 @@ function renderIncentiveFormulaPage(){
       return;
     }
     list.innerHTML = shown.map(function (n) {
-      var page = ['dash','emp','pfile','att','rekap','cuti','timeoffRequest','timeoff-detail','apr','loc','attset','calendar','lap','users','log','myprofile','reimbursement'].indexOf(n.page) >= 0 ? n.page : 'dash';
+      var page = ['dash','emp','pfile','att','rekap','cuti','timeoffRequest','timeoff-detail','apr','loc','attset','calendar','lap','users','log','myprofile','reimbursement','reimbursementRequest'].indexOf(n.page) >= 0 ? n.page : 'dash';
       var read = n.isRead === true;
       return '<button type="button" class="rk-notif-item' + (n.outcome ? (read ? ' is-read' : ' is-unread') : '') + '" data-rk-notif-page="' + page + '"' +
         (n.id ? ' data-rk-notif-id="' + escH(n.id) + '"' : '') + (n.requestId ? ' data-rk-request-id="' + escH(n.requestId) + '"' : '') +
@@ -20078,13 +19465,14 @@ function renderIncentiveFormulaPage(){
     if (RH_NOTIF_STATE.desktopUser !== userKey) {
       RH_NOTIF_STATE.desktopItems = { approvals: [], personal: [] };
       RH_NOTIF_STATE.desktopAt = 0;
+      RH_NOTIF_STATE.desktopPersonalLoaded = false;
       RH_NOTIF_STATE.desktopUser = userKey;
     }
     // Render cached/live approval items synchronously immediately on bell open.
     if (window.DATA && DATA.appr) {
       RH_NOTIF_STATE.desktopItems.approvals = deskBuildApprovalItems(DATA.appr);
       paintDeskNotifItems();
-    } else if (RH_NOTIF_STATE.desktopItems.approvals.length || (activeDeskNotifTab === 'personal' && RH_NOTIF_STATE.desktopAt)) {
+    } else if (RH_NOTIF_STATE.desktopItems.approvals.length || (activeDeskNotifTab === 'personal' && RH_NOTIF_STATE.desktopPersonalLoaded && RH_NOTIF_STATE.desktopAt)) {
       paintDeskNotifItems();
     } else if (activeDeskNotifTab === 'personal') {
       list.innerHTML = '<div class="rk-notif-empty">Memuat pemberitahuan…</div>';
@@ -20093,7 +19481,7 @@ function renderIncentiveFormulaPage(){
     }
 
     var needPersonal = !!force || activeDeskNotifTab === 'personal';
-    var personalFresh = RH_NOTIF_STATE.desktopUser === userKey && RH_NOTIF_STATE.desktopAt && Date.now() - RH_NOTIF_STATE.desktopAt < 180000;
+    var personalFresh = RH_NOTIF_STATE.desktopUser === userKey && RH_NOTIF_STATE.desktopPersonalLoaded === true && RH_NOTIF_STATE.desktopAt && Date.now() - RH_NOTIF_STATE.desktopAt < 180000;
     var approvalFresh = !!(window.DATA && DATA.appr && aprCache.at && Date.now() - aprCache.at < 120000);
 
     if (!force && activeDeskNotifTab === 'approvals' && approvalFresh) {
@@ -20156,7 +19544,8 @@ function renderIncentiveFormulaPage(){
         personal.push({ icon: '▦', tone: 'amber', title: 'Pengajuan Time Off Anda', detail: (x.keterangan || x.kode || 'Time Off') + ' · ' + (x.tanggalMulai || x.tanggal_mulai || '') + (x.totalHari != null ? ' · ' + x.totalHari + ' hari' : '') + ' · Menunggu keputusan',
           page: 'timeoff-detail', kind: 'cuti', requestId: id, outcome: false, isRead: true });
       });
-      reimbursementRows.filter(reimbursementRequestIsPending).forEach(function (x) {
+      var isReimPending = typeof window.reimbursementRequestIsPending === 'function' ? window.reimbursementRequestIsPending : function () { return false; };
+      reimbursementRows.filter(isReimPending).forEach(function (x) {
         var id = reimbursementRequestId(x); if (!id) return; deskNotifReimbursementRows[id] = x;
         var cat = String(x.category || '').toUpperCase() === 'ENTERTAIN' ? 'Entertain' : 'Transport';
         var stage = String(x.status || '').toUpperCase() === 'PENDING_HR' || String(x.pending_stage || '').toUpperCase() === 'HR' ? 'Menunggu Superadmin' : 'Menunggu atasan';
@@ -20165,7 +19554,7 @@ function renderIncentiveFormulaPage(){
       var status = window.S && S.status ? S.status : {};
       if (status.masuk) personal.push({ icon: '✓', tone: '', title: 'Presensi masuk tercatat', detail: 'Status presensi diperbarui' + (status.jamMasuk ? ' · ' + String(status.jamMasuk).slice(0, 5) : ''), page: 'att', isRead: true });
       if (status.pulang) personal.push({ icon: '✓', tone: '', title: 'Presensi pulang tercatat', detail: 'Status presensi diperbarui' + (status.jamPulang ? ' · ' + String(status.jamPulang).slice(0, 5) : ''), page: 'att', isRead: true });
-      if (typeof localNotifs === 'function') localNotifs().forEach(function (n) {
+      if (typeof window.localNotifs === 'function') window.localNotifs().forEach(function (n) {
         personal.push({ icon: '•', tone: '', title: String(n.txt || 'Pemberitahuan aplikasi'), detail: n.t ? new Date(n.t).toLocaleString('id-ID') : '', page: 'log', isRead: true });
       });
       var serverUnread = (outcomeResult && outcomeResult.unreadCount != null && Number.isFinite(Number(outcomeResult.unreadCount)))
@@ -20175,6 +19564,7 @@ function renderIncentiveFormulaPage(){
             : outcomes.filter(function (n) { return !(n.isRead === true || n.is_read === true); }).length);
       RH_NOTIF_STATE.desktopItems = { approvals: approvalItems, personal: personal };
       RH_NOTIF_STATE.desktopUser = userKey;
+      RH_NOTIF_STATE.desktopPersonalLoaded = !(outcomeResult && outcomeResult._failed);
       RH_NOTIF_STATE.desktopAt = (outcomeResult && outcomeResult._failed) ? RH_NOTIF_STATE.desktopAt : Date.now();
       S.unreadNotificationTotal = serverUnread;
       var roleForNotifCount = String(S.user && S.user.role || '').toUpperCase();
@@ -20354,7 +19744,7 @@ function renderIncentiveFormulaPage(){
         }else{
           var ownRow=deskNotifReimbursementRows[String(requestId)];
           if(ownRow)window.RHDeskApi.reimbursementView(ownRow);
-          else goPage('reimbursement');
+          else goPage('reimbursementRequest');
         }
       } else if (dest === 'apr') {
         goPage('apr');
@@ -21700,14 +21090,11 @@ body.rh-desk-on .rk-cuti-detail-actions button:disabled {
   body.rh-desk-on .rk-notif-item.is-unread { background:#F1F8F3; }
   body.rh-desk-on .rk-notif-item.is-read { opacity:.78; }
   body.rh-desk-on .rk-notif-unread-dot { width:8px; height:8px; flex:0 0 8px; border-radius:50%; margin:5px 2px 0 0; background:#087A4B; }
-  #dNotifDot { width:auto !important; min-width:18px; height:18px; padding:0 4px; border-radius:9px !important; align-items:center; justify-content:center; font-size:10px; line-height:18px; font-weight:800; color:#fff; }
   @media (prefers-reduced-motion:reduce) { #toast,#rkToast { transition:none!important; } }
 </style>
 
 <style id="rh-logo-placement-correction-20261106-v2">
 /* Logo correction: use the actual artwork without a rounded helper tile. */
-#desktopSidebar .d-logo-wrap{width:135px!important;max-width:42vw!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important;line-height:0!important}
-#desktopSidebar .d-logo-wrap img{display:block!important;width:100%!important;height:auto!important;aspect-ratio:300/115;object-fit:contain;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
 #s-login .rh-login-logo-wrap,#s-login .rh-lg-brand .rh-lg-logo{padding:0!important;margin-left:0!important;margin-right:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important;line-height:0!important}
 #s-login .rh-login-logo-wrap img,#s-login .rh-lg-brand .rh-lg-logo img{display:block!important;width:100%!important;height:auto!important;object-fit:contain;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
 .reholz-logo-att,.shift-logo-hero{padding:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;line-height:0!important}
@@ -21728,7 +21115,7 @@ body.rh-desk-on .rk-cuti-detail-actions button:disabled {
   #s-login {
     display: none !important;
     min-height: 100vh !important; min-height: 100dvh !important;
-    padding: 24px !important; gap: 0 !important;
+    padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)) !important; gap: 0 !important;
     align-items: center !important; justify-content: center !important;
     background: linear-gradient(155deg,#003824 0%,#00573A 50%,#002E1E 100%) !important;
     box-sizing: border-box !important;
@@ -21782,18 +21169,6 @@ body.rh-desk-on .rk-cuti-detail-actions button:disabled {
   #s-login .login-card .hint { margin: 18px 0 0 !important; padding: 0 !important; text-align: center !important; font-size: 13px !important; color: var(--txt-muted) !important; line-height: 1.45 !important; }
 }
 
-/* Desktop sidebar: green transparent original artwork, no tile. */
-@media (min-width: 1024px) {
-  #desktopSidebar .d-brand .d-logo-wrap {
-    width: 135px !important; max-width: 100% !important; padding: 0 !important; margin: 0 !important;
-    background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
-    overflow: visible !important; line-height: 0 !important;
-  }
-  #desktopSidebar .d-brand .d-logo-wrap img {
-    display: block !important; width: 100% !important; height: auto !important; aspect-ratio: 300 / 115 !important;
-    object-fit: contain !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
-  }
-}
 </style>
 
 
@@ -22644,6 +22019,17 @@ body.rh-desk-on .rk-cuti-detail-actions button:disabled {
   font-weight: 700;
   margin-bottom: 12px;
 }
+.rh-deactivate-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+@media (max-width: 440px) {
+  .rh-deactivate-row {
+    grid-template-columns: 1fr;
+  }
+}
 .rh-deactivate-field {
   display: grid;
   gap: 6px;
@@ -22654,6 +22040,8 @@ body.rh-desk-on .rk-cuti-detail-actions button:disabled {
   font-weight: 700;
   color: #2B4938;
 }
+.rh-deactivate-field input[type="date"],
+.rh-deactivate-field select,
 .rh-deactivate-field textarea {
   width: 100%;
   padding: 10px 12px;
@@ -22663,9 +22051,21 @@ body.rh-desk-on .rk-cuti-detail-actions button:disabled {
   color: #1E2B23;
   font-size: 14px;
   font-family: inherit;
+}
+.rh-deactivate-field textarea {
   resize: vertical;
   min-height: 82px;
 }
+@media (pointer: coarse) {
+  .rh-deactivate-field input[type="date"],
+  .rh-deactivate-field select,
+  .rh-deactivate-field textarea {
+    font-size: 16px;
+    min-height: 44px;
+  }
+}
+.rh-deactivate-field input[type="date"]:focus,
+.rh-deactivate-field select:focus,
 .rh-deactivate-field textarea:focus {
   outline: none;
   border-color: #007850;
@@ -23260,6 +22660,46 @@ body.rh-desk-on .rk-cuti-detail-actions button:disabled {
   body.rh-desk-on #rkp-dash .rk-dash-panel {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* iPhone & PWA Standalone Responsive Viewport + Top Blur Guard */
+@media all and (display-mode: standalone) {
+  html, body {
+    overscroll-behavior-y: contain;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: env(safe-area-inset-top);
+    background: #007850;
+    z-index: 900;
+    pointer-events: none;
+  }
+  .topbar {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .topbar:not(.red) {
+    background: #F4F8F5 !important;
+  }
+  #s-home {
+    padding-top: env(safe-area-inset-top);
+  }
+  #tabbar {
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 480px) {
+  .login-card {
+    padding: 26px 20px 22px;
+    border-radius: 20px;
+  }
+  .menu-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 </style>

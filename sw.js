@@ -6,9 +6,9 @@
  */
 'use strict';
 
-const RH_SW_RELEASE = 'v81-dashboard-settings-notif-opt';
-const RH_EXPECTED_HTML_RELEASE = 'v14.9.4-dashboard-settings-notif-opt';
-const RH_SHELL_CACHE = 'rehholz-app-shell-v81';
+const RH_SW_RELEASE = 'v83-hris-opt';
+const RH_EXPECTED_HTML_RELEASE = 'v14.9.6-hris-opt';
+const RH_SHELL_CACHE = 'rehholz-app-shell-v83';
 const RH_ASSET_CACHE = 'reholz-app-assets-v3';
 const RH_CDN_CACHE = 'reholz-cdn-libs-v1';
 const RH_ASSET_URLS = [
@@ -144,6 +144,7 @@ self.addEventListener('activate', event => {
       return;
     }
     const names = await caches.keys();
+    const oldShellCaches = names.filter(name => name.startsWith('rehholz-app-shell-') && name !== RH_SHELL_CACHE);
     await Promise.all(names
       .filter(name => (name.startsWith('rehholz-app-shell-') && name !== RH_SHELL_CACHE) ||
                       (name.startsWith('rehholz-app-assets-') && name !== RH_ASSET_CACHE) ||
@@ -155,8 +156,9 @@ self.addEventListener('activate', event => {
     for (const client of openClients) {
       if (!isAppNavigation(client.url)) continue;
       try {
-        const target = new URL(RH_CANONICAL_APP_URL.href);
         const current = new URL(client.url);
+        if (!oldShellCaches.length || current.searchParams.has('__reh_reboot') || current.searchParams.get('__reh_force_update') === RH_SW_RELEASE) continue;
+        const target = new URL(RH_CANONICAL_APP_URL.href);
         current.searchParams.forEach((value, key) => {
           if (key !== '__reh_force_update') target.searchParams.set(key, value);
         });
