@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id"><head>
-<meta name="reholz-release" content="v14.9.6-hris-opt">
+<meta name="reholz-release" content="v14.9.7-hris-area">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <link rel="preconnect" href="https://unpkg.com" crossorigin="">
@@ -16,7 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/pwa-192x192.png">
-<meta name="app-release" content="v14.9.6-hris-opt">
+<meta name="app-release" content="v14.9.7-hris-area">
 <title>ReHolz HRIS</title>
 <meta name="description" content="Portal sistem terintegrasi untuk mengelola data karyawan ReHolz.">
 <meta property="og:title" content="ReHolz HRIS">
@@ -3778,8 +3778,8 @@ window.__APP_PREPARING_ASSETS = true;
 var SUPABASE_URL = 'https://qfnlnaaamgbdfpapalvc.supabase.co';
 var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFmbmxuYWFhbWdiZGZwYXBhbHZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NTA4NjQsImV4cCI6MjExMTEyNjg2NH0.Lv1G6JWnllMwKNoSeBXP9wToU_fkdt4Q-WKnOet0_Mc';
 var APP_VERSION = '6.9-REHOLZ-REIMBURSEMENT-REALIZATION-APPROVAL-SDR'; // Kept in sync with existing app-version RPC to avoid forced reload loops.
-var RH_HTML_RELEASE = 'v14.9.6-hris-opt';
-var RH_DISPLAY_VERSION = 'v14.9.6';
+var RH_HTML_RELEASE = 'v14.9.7-hris-area';
+var RH_DISPLAY_VERSION = 'v14.9.7';
 var RH_RELEASE_STORAGE_KEY = 'reh_html_release_seen';
 var RH_RELEASE_UPGRADE_ACTIVE = false;
 var MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/model/';
@@ -4043,7 +4043,7 @@ function rhNormalizeWorkRules(raw) {
       var list = Array.isArray(r.allowedAreas) ? r.allowedAreas.filter(function (v) {
         return RH_STANDARD_AREAS.some(function (a) { return a.value === v; });
       }) : [];
-      base.employeeAreaRules[k] = { mode: mode, allowedAreas: list };
+      base.employeeAreaRules[k] = mode === 'RESTRICTED' ? { mode: 'RESTRICTED', allowedAreas: list } : { mode: 'ALL', allowedAreas: [] };
     });
   }
   if (raw.attendancePolicy && typeof raw.attendancePolicy === 'object') {
@@ -4079,13 +4079,40 @@ function rhApplyWorkRulesToRuntime(rules) {
   } catch (e) {}
 })();
 
+function rhFindEmployeeForAreaRule(nik) {
+  var id = String(nik || '').trim();
+  if (!id) return null;
+  var pools = [];
+  if (typeof S !== 'undefined' && S && S.user && S.user.employee && String(S.user.nik || '').trim() === id) {
+    pools.push(S.user.employee);
+  }
+  if (typeof empUI !== 'undefined' && empUI && Array.isArray(empUI.fullList)) pools = pools.concat(empUI.fullList);
+  if (typeof DATA !== 'undefined' && DATA) {
+    if (Array.isArray(DATA.empList)) pools = pools.concat(DATA.empList);
+    if (Array.isArray(DATA.karList)) pools = pools.concat(DATA.karList);
+    if (Array.isArray(DATA.team)) pools = pools.concat(DATA.team);
+  }
+  var merged = { nik: id };
+  pools.forEach(function (row) {
+    if (!row || typeof row !== 'object') return;
+    var rowId = String(row.nik || row.employee_id || row.employeeId || '').trim();
+    if (rowId !== id) return;
+    Object.keys(row).forEach(function (k) {
+      if (row[k] !== null && row[k] !== undefined && String(row[k]).trim() !== '') merged[k] = row[k];
+    });
+  });
+  return merged;
+}
+
 function rhGetAllowedAreasForUser(nik, context) {
   var rules = RH_WORK_RULES || rhDefaultWorkRules();
   var ctx = String(context || 'REGULAR').toUpperCase();
   var id = String(nik || (S && S.user && S.user.nik) || '').trim();
-  var empRule = id && rules.employeeAreaRules ? rules.employeeAreaRules[id] : null;
-  var restrictedSet = (empRule && empRule.mode === 'RESTRICTED' && Array.isArray(empRule.allowedAreas))
-    ? empRule.allowedAreas : null;
+  var empObj = rhFindEmployeeForAreaRule(id) || { nik: id };
+  var stdVals = RH_STANDARD_AREAS.map(function (a) { return a.value; });
+  var resolved = rhResolveEmployeeAreaRule(rules, empObj, stdVals);
+  var restrictedSet = (resolved && resolved.mode === 'RESTRICTED' && Array.isArray(resolved.allowedAreas))
+    ? resolved.allowedAreas : null;
   return RH_STANDARD_AREAS.filter(function (a) {
     var cfg = (rules.areas && rules.areas[a.value]) || {};
     if (cfg.enabled === false) return false;
@@ -4308,25 +4335,341 @@ function rhActivityLogSignature(scope, action, moduleName, target, detail, statu
   ].join('|');
 }
 
-function rhApplyWorkRuleRowMutation(employeeAreaRules, nik, areaValue, checked, isAllToggle, standardAreaValues) {
+function rhDefaultAreaRuleForEmployee(emp) {
+  emp = emp || {};
+  var dept = String(emp.department || emp.departemen || emp.organization || emp.org || emp.department_name || '').trim().toUpperCase().replace(/\s+/g, ' ');
+  var jobCode = String(emp.jobCode || emp.job_code || emp.kode_jabatan || emp.kodeJabatan || '').trim().toUpperCase();
+  if (/purchas|purcash/i.test(dept)) {
+    return {
+      mode: 'RESTRICTED',
+      allowedAreas: [],
+      source: 'default',
+      label: 'Default Departemen Purchasing (Tutup Semua Area)'
+    };
+  }
+  if (/construction/i.test(dept) && ['SS', 'SM', 'PM'].indexOf(jobCode) >= 0) {
+    return {
+      mode: 'RESTRICTED',
+      allowedAreas: ['Area 1', 'Area 2', 'Area 3', 'Area 4', 'Area Sekitar'],
+      source: 'default',
+      label: 'Default Construction Installation (' + jobCode + ')'
+    };
+  }
+  if (['STAFF', 'MGR', 'HYBRID', 'WFA'].indexOf(jobCode) >= 0) {
+    return {
+      mode: 'RESTRICTED',
+      allowedAreas: ['Area Sekitar', 'Area lainnya'],
+      source: 'default',
+      label: 'Default Jobcode (' + jobCode + ')'
+    };
+  }
+  return null;
+}
+
+function rhResolveEmployeeAreaRule(rules, empOrNik, standardAreaValues) {
+  var allValues = Array.isArray(standardAreaValues) && standardAreaValues.length
+    ? standardAreaValues.slice()
+    : RH_STANDARD_AREAS.map(function (a) { return a.value; });
+  var emp = (empOrNik && typeof empOrNik === 'object') ? empOrNik : { nik: String(empOrNik || '') };
+  var nik = String(emp.nik || emp.employee_id || emp.employeeId || '').trim();
+  var map = (rules && rules.employeeAreaRules) || {};
+  var explicit = nik ? map[nik] : null;
+  if (explicit && typeof explicit === 'object') {
+    var mode = String(explicit.mode || 'ALL').toUpperCase() === 'RESTRICTED' ? 'RESTRICTED' : 'ALL';
+    if (mode === 'RESTRICTED') {
+      var list = Array.isArray(explicit.allowedAreas)
+        ? allValues.filter(function (v) { return explicit.allowedAreas.indexOf(v) >= 0; })
+        : [];
+      return { mode: 'RESTRICTED', allowedAreas: list, isCustom: true, source: 'custom', defaultLabel: '' };
+    }
+    return { mode: 'ALL', allowedAreas: allValues.slice(), isCustom: true, source: 'custom', defaultLabel: '' };
+  }
+  var def = rhDefaultAreaRuleForEmployee(emp);
+  if (def) {
+    var defList = allValues.filter(function (v) { return def.allowedAreas.indexOf(v) >= 0; });
+    return { mode: 'RESTRICTED', allowedAreas: defList, isCustom: false, source: 'default', defaultLabel: def.label || '' };
+  }
+  return { mode: 'ALL', allowedAreas: allValues.slice(), isCustom: false, source: 'none', defaultLabel: '' };
+}
+
+function rhPayrollPeriodForDate(dateIso) {
+  var clean = String(dateIso || '').trim();
+  var m = clean.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  var y, mo, d;
+  if (m) {
+    y = Number(m[1]); mo = Number(m[2]); d = Number(m[3]);
+  } else {
+    var now = new Date();
+    y = now.getFullYear(); mo = now.getMonth() + 1; d = now.getDate();
+  }
+  var startDate = d >= 6 ? new Date(Date.UTC(y, mo - 1, 6)) : new Date(Date.UTC(y, mo - 2, 6));
+  var endDate = d >= 6 ? new Date(Date.UTC(y, mo, 5)) : new Date(Date.UTC(y, mo - 1, 5));
+  function toIso(dt) {
+    return dt.getUTCFullYear() + '-' + String(dt.getUTCMonth() + 1).padStart(2, '0') + '-' + String(dt.getUTCDate()).padStart(2, '0');
+  }
+  return { start_date: toIso(startDate), end_date: toIso(endDate) };
+}
+
+function rhBuildFallbackReimbursementBalance(limits, records, period) {
+  var lim = (limits && (limits.limits || limits.data || limits)) || {};
+  var p = period && period.start_date && period.end_date ? period : rhPayrollPeriodForDate('');
+  var entBudget = Number(lim.entertain_limit != null ? lim.entertain_limit : (lim.entertain != null ? lim.entertain : 1800000));
+  var trBudget = Number(lim.transport_limit != null ? lim.transport_limit : (lim.transport != null ? lim.transport : 1200000));
+  if (!Number.isFinite(entBudget) || entBudget < 0) entBudget = 1800000;
+  if (!Number.isFinite(trBudget) || trBudget < 0) trBudget = 1200000;
+  var sums = {
+    ENTERTAIN: { budget: entBudget, spent: 0, pending_reserved: 0, available: entBudget },
+    TRANSPORT: { budget: trBudget, spent: 0, pending_reserved: 0, available: trBudget }
+  };
+  (Array.isArray(records) ? records : []).forEach(function (row) {
+    if (!row || typeof row !== 'object') return;
+    var cat = String(row.category || row.kategori || '').trim().toUpperCase() === 'TRANSPORT' ? 'TRANSPORT' : 'ENTERTAIN';
+    var dt = String(row.request_date || row.tanggal || row.date || '').slice(0, 10);
+    if (dt && p.start_date && p.end_date && (dt < p.start_date || dt > p.end_date)) return;
+    var amt = Number(row.amount != null ? row.amount : (row.nominal != null ? row.nominal : 0));
+    if (!Number.isFinite(amt) || amt <= 0) return;
+    var st = String(row.status || row.final_status || row.approval_status || '').trim().toUpperCase();
+    if (/DISETUJUI|APPROVED/.test(st)) sums[cat].spent += amt;
+    else if (/^(?:PENDING|SUBMITTED|MENUNGGU)/.test(st)) sums[cat].pending_reserved += amt;
+  });
+  ['ENTERTAIN', 'TRANSPORT'].forEach(function (k) {
+    sums[k].available = Math.max(0, sums[k].budget - sums[k].spent - sums[k].pending_reserved);
+  });
+  return {
+    ok: true,
+    _fallbackFromLimits: true,
+    period: { start_date: p.start_date, end_date: p.end_date },
+    period_start: p.start_date,
+    period_end: p.end_date,
+    entertain: sums.ENTERTAIN,
+    transport: sums.TRANSPORT
+  };
+}
+
+function rhBuildPersonalFileExportRows(employees, extraByNik, directoryByNik) {
+  var list = Array.isArray(employees) ? employees : [];
+  var extras = (extraByNik && typeof extraByNik === 'object') ? extraByNik : {};
+  var dirMap = (directoryByNik && typeof directoryByNik === 'object') ? directoryByNik : {};
+  function pick(obj, keys) {
+    if (!obj || typeof obj !== 'object') return '';
+    for (var i = 0; i < keys.length; i++) {
+      var v = obj[keys[i]];
+      if (v !== null && v !== undefined && String(v).trim() !== '') return String(v).trim();
+    }
+    return '';
+  }
+  function pickArr(pack, names) {
+    var roots = [pack, pack && pack.data, pack && pack.profile, pack && pack.employee, pack && pack.karyawan, pack && pack.personalFile, pack && pack.personal_file, pack && pack.history];
+    for (var r = 0; r < roots.length; r++) {
+      var root = roots[r];
+      if (!root || typeof root !== 'object') continue;
+      for (var i = 0; i < names.length; i++) {
+        var v = root[names[i]];
+        if (Array.isArray(v)) return v;
+        if (v && typeof v === 'object' && Object.keys(v).length) return [v];
+      }
+    }
+    return [];
+  }
+  function dateIso(v) {
+    if (!v) return '';
+    var m = String(v).match(/^(\d{4}-\d{2}-\d{2})/);
+    return m ? m[1] : String(v).trim();
+  }
+  function workingPeriodText(joinIso) {
+    var iso = dateIso(joinIso);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
+    var parts = iso.split('-').map(Number);
+    var start = new Date(parts[0], parts[1] - 1, parts[2]);
+    var now = new Date();
+    var end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (start > end) return 'Belum mulai';
+    var years = end.getFullYear() - start.getFullYear();
+    var months = end.getMonth() - start.getMonth();
+    var days = end.getDate() - start.getDate();
+    if (days < 0) { days += new Date(end.getFullYear(), end.getMonth(), 0).getDate(); months--; }
+    if (months < 0) { months += 12; years--; }
+    return years + ' tahun ' + months + ' bulan ' + days + ' hari';
+  }
+  function formatGender(v) {
+    var k = String(v || '').trim().toLowerCase();
+    if (/^(male|m|l|pria|laki-laki)$/.test(k)) return 'Laki-laki';
+    if (/^(female|f|p|wanita|perempuan)$/.test(k)) return 'Perempuan';
+    return String(v || '').trim();
+  }
+  function formatStatusKerja(v) {
+    var k = String(v || '').trim().toLowerCase();
+    if (/^(permanent|permanen|tetap|pkwtt)$/.test(k)) return 'Tetap';
+    if (/^(contract|kontrak|pkwt)$/.test(k)) return 'Kontrak';
+    if (/^(outsourcing|alih daya)$/.test(k)) return 'Alih Daya';
+    if (/^(intern|magang|trainee)$/.test(k)) return 'Magang';
+    return String(v || '').trim();
+  }
+  var headers = [
+    'ID Karyawan / NIK', 'Nama Lengkap', 'No. KTP', 'NPWP', 'Tempat Lahir', 'Tanggal Lahir',
+    'Jenis Kelamin', 'Agama', 'Status Pernikahan', 'Golongan Darah', 'Pendidikan',
+    'Nomor Telepon', 'Nomor Telepon Tambahan', 'Email', 'Alamat KTP', 'Kode Pos', 'Alamat Domisili',
+    'Nama Perusahaan', 'Barcode', 'Departemen / Organisasi', 'Jabatan', 'Level Jabatan', 'Kode Jabatan',
+    'Golongan', 'Kelas', 'Cabang', 'Status Kerja', 'Status Akun', 'Peran Sistem',
+    'ID Atasan / Penyetuju', 'Nama Atasan / Penyetuju', 'Atasan (Manager)', 'Face ID',
+    'Tanggal Bergabung', 'Masa Kerja', 'Tanggal Mutasi', 'Awal Kontrak', 'Akhir Kontrak', 'Tanggal Akhir Status Kerja',
+    'BPJS Kesehatan', 'BPJS Ketenagakerjaan', 'Nama Bank', 'Nomor Rekening',
+    'Total Surat Peringatan', 'Jenis SP', 'Status SP',
+    'Data Keluarga', 'Kontak Darurat', 'Riwayat Pendidikan', 'Riwayat Jabatan', 'Riwayat Kontrak'
+  ];
+  var rows = [headers];
+  list.forEach(function (raw) {
+    if (!raw || typeof raw !== 'object') return;
+    var nik = pick(raw, ['nik', 'employee_id', 'employeeId', 'employeeID']);
+    var pack = extras[nik] || {};
+    var extraProfile = (pack && (pack.profile || pack.employee || pack.karyawan || pack.personalFile || pack.personal_file || pack.data)) || {};
+    var emp = Object.assign({}, raw);
+    if (extraProfile && typeof extraProfile === 'object') {
+      Object.keys(extraProfile).forEach(function (k) {
+        if (/^(pin|pin_hash|password|token|face_descriptor|descriptor|salt)$/i.test(k)) return;
+        if (extraProfile[k] !== null && extraProfile[k] !== undefined && String(extraProfile[k]).trim() !== '') emp[k] = extraProfile[k];
+      });
+    }
+    var joinDate = dateIso(pick(emp, ['joinDate', 'join_date', 'tanggalBergabung']));
+    var contractEnd = dateIso(pick(emp, ['contractEndDate', 'contract_end_date']));
+    var endEmpDate = dateIso(pick(emp, ['end_employment_status_date', 'endEmploymentStatusDate'])) || contractEnd;
+    var atasanId = pick(emp, ['atasanId', 'approval_line_id', 'approvalLineId', 'manager_employee_id']);
+    var atasanNama = pick(emp, ['atasanNama', 'approval_line_name', 'approvalLineName', 'manager_name', 'direct_manager']);
+    if (!atasanNama && atasanId && dirMap[atasanId]) {
+      atasanNama = pick(dirMap[atasanId], ['nama', 'name']);
+    }
+    var managerLabel = atasanId && atasanNama ? (atasanId + ' - ' + atasanNama) : (atasanNama || atasanId || '');
+    var acctRaw = pick(emp, ['status_akun', 'statusAkun', 'akun', 'account_status']) || 'AKTIF';
+    var acctLabel = /NON|TIDAK|INACTIVE/i.test(acctRaw) ? 'Tidak Aktif' : 'Aktif';
+    var faceRaw = String(emp.face != null ? emp.face : (emp.face_registered != null ? emp.face_registered : (emp.faceRegistered != null ? emp.faceRegistered : ''))).toUpperCase();
+    var faceReady = faceRaw === 'YES' || faceRaw === 'TRUE' || faceRaw === 'REGISTERED' || emp.face_registered === true || emp.faceRegistered === true;
+
+    var familyArr = pickArr(pack, ['family', 'familyMembers', 'family_members', 'familyData', 'family_data', 'keluarga', 'dataKeluarga', 'data_keluarga']);
+    if (!familyArr.length) {
+      var fn = pick(emp, ['family_name', 'familyName', 'nama_keluarga']);
+      var fr = pick(emp, ['family_relationship', 'familyRelationship', 'hubungan_keluarga']);
+      var fp = pick(emp, ['family_phone', 'familyPhone', 'telepon_keluarga']);
+      if (fn || fr || fp) familyArr = [{ name: fn, relationship: fr, phone: fp }];
+    }
+    var familyText = familyArr.map(function (f) {
+      return [pick(f, ['nama', 'name', 'full_name', 'fullName', 'family_name']), pick(f, ['relationship', 'hubungan', 'relasi', 'relation']), dateIso(pick(f, ['birth_date', 'birthDate', 'tanggal_lahir', 'tgl_lahir'])), pick(f, ['phone', 'phone_number', 'telepon', 'no_hp'])].filter(Boolean).join(' · ');
+    }).filter(Boolean).join(' | ');
+
+    var emergArr = pickArr(pack, ['emergencyContacts', 'emergency_contacts', 'emergencyContact', 'emergency_contact', 'kontakDarurat', 'kontak_darurat', 'dataKontakDarurat']);
+    if (!emergArr.length) {
+      var en = pick(emp, ['emergency_contact_name', 'emergencyContactName', 'nama_kontak_darurat']);
+      var er = pick(emp, ['emergency_contact_relationship', 'emergencyContactRelationship', 'hubungan_kontak_darurat']);
+      var ep = pick(emp, ['emergency_contact_phone', 'emergencyContactPhone', 'telepon_kontak_darurat']);
+      var ea = pick(emp, ['emergency_contact_address', 'emergencyContactAddress', 'alamat_kontak_darurat']);
+      if (en || er || ep || ea) emergArr = [{ name: en, relationship: er, phone: ep, address: ea }];
+    }
+    var emergText = emergArr.map(function (c) {
+      return [pick(c, ['nama', 'name', 'full_name', 'fullName', 'contact_name']), pick(c, ['relationship', 'hubungan', 'relasi', 'relation']), pick(c, ['phone', 'phone_number', 'telepon', 'no_hp', 'mobile']), pick(c, ['address', 'alamat'])].filter(Boolean).join(' · ');
+    }).filter(Boolean).join(' | ');
+
+    var eduHist = pickArr(pack, ['educationHistory', 'education_history', 'educations', 'educationRecords', 'education_records', 'riwayatPendidikan', 'riwayat_pendidikan']).map(function (h) {
+      return [pick(h, ['education', 'qualification', 'degree', 'level', 'title', 'description', 'nama_pendidikan']), pick(h, ['institution', 'school', 'university', 'nama_instansi']), dateIso(pick(h, ['start_date', 'from_date', 'tanggal_mulai', 'mulai'])), dateIso(pick(h, ['end_date', 'to_date', 'tanggal_akhir', 'selesai']))].filter(Boolean).join(' · ');
+    }).filter(Boolean).join(' | ');
+
+    var jobHist = pickArr(pack, ['jobHistory', 'job_history', 'riwayatJabatan', 'riwayat_jabatan', 'experienceHistory', 'experience_history', 'workExperience', 'work_experience']).map(function (h) {
+      return [pick(h, ['job_position', 'position', 'jabatan', 'title', 'description', 'nama_jabatan']), pick(h, ['company', 'organization', 'perusahaan']), dateIso(pick(h, ['start_date', 'from_date', 'tanggal_mulai', 'mulai', 'join_date'])), dateIso(pick(h, ['end_date', 'to_date', 'tanggal_akhir', 'selesai', 'contract_end_date']))].filter(Boolean).join(' · ');
+    }).filter(Boolean).join(' | ');
+
+    var contractHist = pickArr(pack, ['contractHistory', 'contract_history', 'riwayatKontrak', 'riwayat_kontrak']).map(function (h) {
+      return [pick(h, ['contract_type', 'type', 'jenis', 'description', 'status']), dateIso(pick(h, ['start_date', 'from_date', 'tanggal_mulai', 'mulai'])), dateIso(pick(h, ['end_date', 'to_date', 'tanggal_akhir', 'selesai', 'contract_end_date']))].filter(Boolean).join(' · ');
+    }).filter(Boolean).join(' | ');
+
+    rows.push([
+      nik,
+      pick(emp, ['nama', 'name', 'employee_name', 'employeeName']),
+      pick(emp, ['ktpNumber', 'ktp_number', 'national_id_number']),
+      pick(emp, ['npwp']),
+      pick(emp, ['placeOfBirth', 'place_of_birth', 'tempatLahir']),
+      dateIso(pick(emp, ['birthDate', 'birth_date', 'tanggalLahir'])),
+      formatGender(pick(emp, ['gender', 'jenisKelamin'])),
+      pick(emp, ['religion', 'agama']),
+      pick(emp, ['maritalStatus', 'marital_status']),
+      pick(emp, ['blood_type', 'bloodType', 'golongan_darah']),
+      pick(emp, ['education', 'pendidikan']),
+      pick(emp, ['phone', 'phone_number', 'phoneNumber', 'telepon']),
+      pick(emp, ['additional_phone_number', 'additionalPhoneNumber', 'additional_phone', 'phone2', 'secondary_phone']),
+      pick(emp, ['email']),
+      pick(emp, ['citizen_id_address', 'citizenIdAddress', 'ktp_address', 'address_ktp', 'alamat_ktp']),
+      pick(emp, ['postal_code', 'postalCode', 'kode_pos', 'kodePos']),
+      pick(emp, ['address', 'alamat']),
+      pick(emp, ['company_name', 'companyName', 'legal_entity']) || 'REHOLZ - LUCEO',
+      pick(emp, ['barcode', 'bar_code', 'barcode_number']),
+      pick(emp, ['department', 'departement', 'organization', 'org', 'department_name']),
+      pick(emp, ['job_position', 'jobPosition', 'posisi', 'position']),
+      pick(emp, ['job_level', 'jobLevel', 'level']),
+      pick(emp, ['jobCode', 'job_code', 'kode_jabatan', 'kodeJabatan']),
+      pick(emp, ['grade']),
+      pick(emp, ['class']),
+      pick(emp, ['branch', 'cabang']),
+      formatStatusKerja(pick(emp, ['employment_status', 'employmentStatus', 'statusKerja', 'status_kerja'])),
+      acctLabel,
+      pick(emp, ['role']),
+      atasanId,
+      atasanNama,
+      managerLabel,
+      faceReady ? 'Terdaftar' : 'Belum',
+      joinDate,
+      workingPeriodText(joinDate),
+      dateIso(pick(emp, ['transferDate', 'transfer_date'])),
+      dateIso(pick(emp, ['contractStartDate', 'contract_start_date'])),
+      contractEnd,
+      endEmpDate,
+      pick(emp, ['bpjsKesehatan', 'bpjs_kesehatan']),
+      pick(emp, ['bpjsKetenagakerjaan', 'bpjs_ketenagakerjaan']),
+      pick(emp, ['bankName', 'bank_name']),
+      pick(emp, ['bankAccount', 'bank_account']),
+      pick(emp, ['total_reprimand', 'totalReprimand']),
+      pick(emp, ['reprimand_type', 'reprimandType']),
+      pick(emp, ['reprimand_status', 'reprimandStatus']),
+      familyText,
+      emergText,
+      eduHist,
+      jobHist,
+      contractHist
+    ]);
+  });
+  return rows;
+}
+
+function rhApplyWorkRuleRowMutation(employeeAreaRules, nik, areaValue, checked, isAllToggle, standardAreaValues, defaultOptions) {
   var next = Object.assign({}, employeeAreaRules && typeof employeeAreaRules === 'object' ? employeeAreaRules : {});
   var key = String(nik || '').trim();
   if (!key) return next;
   var allValues = Array.isArray(standardAreaValues) && standardAreaValues.length
     ? standardAreaValues.slice()
     : RH_STANDARD_AREAS.map(function (a) { return a.value; });
+  var hasDefaultRule = !!(defaultOptions && defaultOptions.hasDefaultRule);
+  var defaultAllowed = (defaultOptions && Array.isArray(defaultOptions.defaultAllowedAreas))
+    ? defaultOptions.defaultAllowedAreas.slice()
+    : null;
   if (isAllToggle) {
     if (checked) {
-      delete next[key];
+      if (hasDefaultRule) {
+        next[key] = { mode: 'ALL', allowedAreas: [] };
+      } else {
+        delete next[key];
+      }
     } else {
       next[key] = { mode: 'RESTRICTED', allowedAreas: [] };
     }
     return next;
   }
   var current = next[key];
-  var curSet = (current && current.mode === 'RESTRICTED' && Array.isArray(current.allowedAreas))
-    ? current.allowedAreas.slice()
-    : allValues.slice();
+  var curSet;
+  if (current && current.mode === 'RESTRICTED' && Array.isArray(current.allowedAreas)) {
+    curSet = current.allowedAreas.slice();
+  } else if (current && current.mode === 'ALL') {
+    curSet = allValues.slice();
+  } else if (defaultAllowed) {
+    curSet = defaultAllowed.slice();
+  } else {
+    curSet = allValues.slice();
+  }
   if (checked) {
     if (curSet.indexOf(areaValue) < 0) curSet.push(areaValue);
   } else {
@@ -4334,7 +4677,11 @@ function rhApplyWorkRuleRowMutation(employeeAreaRules, nik, areaValue, checked, 
   }
   var allChecked = allValues.every(function (v) { return curSet.indexOf(v) >= 0; });
   if (allChecked) {
-    delete next[key];
+    if (hasDefaultRule) {
+      next[key] = { mode: 'ALL', allowedAreas: [] };
+    } else {
+      delete next[key];
+    }
   } else {
     next[key] = { mode: 'RESTRICTED', allowedAreas: allValues.filter(function (v) { return curSet.indexOf(v) >= 0; }) };
   }
@@ -4349,6 +4696,11 @@ window.rhCanActReimbursementRow = rhCanActReimbursementRow;
 window.rhShouldCacheReadRpc = rhShouldCacheReadRpc;
 window.rhReadTtlForFnPure = rhReadTtlForFnPure;
 window.rhActivityLogSignature = rhActivityLogSignature;
+window.rhDefaultAreaRuleForEmployee = rhDefaultAreaRuleForEmployee;
+window.rhResolveEmployeeAreaRule = rhResolveEmployeeAreaRule;
+window.rhPayrollPeriodForDate = rhPayrollPeriodForDate;
+window.rhBuildFallbackReimbursementBalance = rhBuildFallbackReimbursementBalance;
+window.rhBuildPersonalFileExportRows = rhBuildPersonalFileExportRows;
 window.rhApplyWorkRuleRowMutation = rhApplyWorkRuleRowMutation;
 
 window.rhWorkRules = {
@@ -4358,6 +4710,8 @@ window.rhWorkRules = {
   normalize: rhNormalizeWorkRules,
   load: rhLoadWorkRules,
   save: rhSaveWorkRules,
+  defaultRuleForEmployee: rhDefaultAreaRuleForEmployee,
+  resolveEmployeeAreaRule: rhResolveEmployeeAreaRule,
   getAllowedAreasForUser: rhGetAllowedAreasForUser,
   populateAreaSelect: rhPopulateAreaSelect,
   applyRowMutation: rhApplyWorkRuleRowMutation
@@ -4870,7 +5224,7 @@ function setPrepProgress(p, t) {
 
 function registerAppServiceWorker() {
   if (!('serviceWorker' in navigator)) return Promise.resolve(false);
-  return navigator.serviceWorker.register('./sw.js?v=83', { scope: './', updateViaCache: 'none' }).then(function(registration) {
+  return navigator.serviceWorker.register('./sw.js?v=84', { scope: './', updateViaCache: 'none' }).then(function(registration) {
     // Ask the browser to revalidate sw.js instead of trusting an old HTTP-cache copy.
     try { if (registration && typeof registration.update === 'function') registration.update().catch(function() {}); } catch (e) {}
     // The new worker self-activates; this message also helps older compatible workers.
@@ -8434,6 +8788,8 @@ async function reimbursementDecisionConfirmed(id,action){
 }
 function loadMyReimbursementRequests(){
   if(!rhIsHybridUser())return Promise.resolve([]);
+  var isSuper=String((window.S&&S.user&&S.user.role)||'').trim().toUpperCase()==='SUPERADMIN';
+  var myNik=String((window.S&&S.user&&S.user.nik)||'').trim();
   return reimbursementRpc('hr_get_my_reimbursement_requests',{},25000).then(function(history){
     if(!history||history.ok===false)throw new Error((history&&history.message)||'Riwayat Reimbursement belum tersedia.');
     var rows=Array.isArray(history)?history:(history.requests||history.records||history.data||[]);
@@ -8441,6 +8797,17 @@ function loadMyReimbursementRequests(){
     RH_REIMBURSEMENT_STATE.requests=rows;
     return rows;
   }).catch(function(err){
+    if(isSuper&&myNik){
+      return api('adminGetReimbursementRecords',[myNik],25000).then(function(rec){
+        var rows=Array.isArray(rec)?rec:(rec&&(rec.records||rec.requests||rec.data)||[]);
+        if(!Array.isArray(rows))rows=[];
+        RH_REIMBURSEMENT_STATE.requests=rows;
+        return rows;
+      }).catch(function(){
+        console.warn('[ReHolz] Riwayat Reimbursement untuk notifikasi belum dapat dimuat:',err&&err.message||err);
+        return Array.isArray(RH_REIMBURSEMENT_STATE.requests)?RH_REIMBURSEMENT_STATE.requests:[];
+      });
+    }
     console.warn('[ReHolz] Riwayat Reimbursement untuk notifikasi belum dapat dimuat:',err&&err.message||err);
     return Array.isArray(RH_REIMBURSEMENT_STATE.requests)?RH_REIMBURSEMENT_STATE.requests:[];
   });
@@ -8507,22 +8874,50 @@ function loadReimbursementPage(force){
   if(!rhIsHybridUser()){host.innerHTML='<div class="card">Menu Reimbursement tersedia untuk karyawan HYBRID dan Superadmin.</div>';return Promise.resolve(null);}
   if(force && typeof rhReadInvalidateByFn==='function') rhReadInvalidateByFn(/^hr_get_my_reimbursement_/);
   host.innerHTML='<div class="card">Memuat Reimbursement...</div>';
+  var u=(window.S&&S.user)||{},p=u.employee||u.profile||u;
+  var roleUpper=String(u.role||'').trim().toUpperCase();
+  var jobCode=String(p.job_code||p.jobCode||p.kode_jabatan||u.job_code||u.jobCode||'').trim().toUpperCase();
+  var isSuper=roleUpper==='SUPERADMIN';
+  var myNik=String(u.nik||u.employee_id||'').trim();
   return Promise.allSettled([
     reimbursementRpc('hr_get_my_reimbursement_balance',{}),
     reimbursementRpc('hr_get_my_reimbursement_requests',{})
-  ]).then(function(results){
+  ]).then(async function(results){
     var balRes=results[0],histRes=results[1];
     var balance=balRes.status==='fulfilled'?balRes.value:null;
     var history=histRes.status==='fulfilled'?histRes.value:null;
+    var histRows=[];
     if(history && history.ok!==false){
-      RH_REIMBURSEMENT_STATE.requests=Array.isArray(history)?history:(history.requests||history.records||[]);
+      histRows=Array.isArray(history)?history:(history.requests||history.records||history.data||[]);
+      if(!Array.isArray(histRows))histRows=[];
+      RH_REIMBURSEMENT_STATE.requests=histRows;
+    } else if(isSuper && myNik){
+      try{
+        var adminHist=await api('adminGetReimbursementRecords',[myNik],25000);
+        if(adminHist && adminHist.ok!==false){
+          histRows=Array.isArray(adminHist)?adminHist:(adminHist.records||adminHist.requests||adminHist.data||[]);
+          if(!Array.isArray(histRows))histRows=[];
+          RH_REIMBURSEMENT_STATE.requests=histRows;
+          history={ ok:true, records:histRows };
+        }
+      }catch(_){}
     }
     if(!balance||balance.ok===false){
       var errObj=balRes.status==='rejected'?balRes.reason:null;
       var msg=(balance&&balance.message)||(errObj&&errObj.message)||'Data batas Reimbursement tidak dikembalikan backend.';
-      var u=(window.S&&S.user)||{},p=u.employee||u.profile||u;
-      var jobCode=String(p.job_code||p.jobCode||p.kode_jabatan||u.job_code||u.jobCode||'').trim().toUpperCase();
-      var isNonHybridSuperadmin=String(u.role||'').trim().toUpperCase()==='SUPERADMIN'&&jobCode!=='HYBRID';
+      if(isSuper){
+        var limitsData=null;
+        try{
+          var limRes=await rpc('hr_get_reimbursement_limits',{ p_token: getToken() },20000);
+          if(limRes && limRes.ok!==false) limitsData=limRes;
+        }catch(_){}
+        var period=rhPayrollPeriodForDate(typeof jakartaTodayISO==='function'?jakartaTodayISO():new Date().toISOString().slice(0,10));
+        balance=rhBuildFallbackReimbursementBalance(limitsData, RH_REIMBURSEMENT_STATE.requests||[], period);
+        RH_REIMBURSEMENT_STATE.balance=balance;
+        paintReimbursementPage();
+        return balance;
+      }
+      var isNonHybridSuperadmin=roleUpper==='SUPERADMIN'&&jobCode!=='HYBRID';
       var hint=isNonHybridSuperadmin&&/hybrid/i.test(msg)
         ? 'Akses Superadmin di aplikasi sudah aktif, tetapi fungsi RPC Supabase (hr_get_my_reimbursement_balance & hr_submit_reimbursement_request) masih membatasi pengajuan hanya untuk job_code = HYBRID.'
         : 'Pastikan akun memiliki akses HYBRID/Superadmin dan fungsi Reimbursement sudah terpasang pada database.';
@@ -8559,6 +8954,7 @@ function paintReimbursementPage(){
   var spent=Number(active.spent||active.approved||active.used||activeInfo.spent);
   var reserved=Number(active.pending_reserved||active.reserved||activeInfo.reserved);
   var periodText=(period.start_date||b.period_start||'')+' - '+(period.end_date||b.period_end||'');
+  var fallbackHint=b._fallbackFromLimits?'<span class="reimbursement-period" style="margin-top:4px">Saldo dihitung dari Batas Reimbursement aktif untuk Superadmin.</span>':'';
   var history=RH_REIMBURSEMENT_STATE.requests.map(function(x){
     var status=String(x.status||x.final_status||'PENDING').toUpperCase();
     var tone=/DISETUJUI|APPROVED/.test(status)?'ok':(/DITOLAK|REJECT/.test(status)?'no':'warn');
@@ -8579,7 +8975,7 @@ function paintReimbursementPage(){
   host.innerHTML=
     '<section class="reimbursement-summary reimbursement-summary-single" aria-label="Ringkasan saldo">'+
       '<div class="reimbursement-balance">'+
-        '<div class="reimbursement-balance-main"><small>SALDO TERSEDIA</small><strong>'+reimbursementMoney(available)+'</strong><span class="reimbursement-period">Periode '+esc(periodText)+'</span></div>'+
+        '<div class="reimbursement-balance-main"><small>SALDO TERSEDIA</small><strong>'+reimbursementMoney(available)+'</strong><span class="reimbursement-period">Periode '+esc(periodText)+'</span>'+fallbackHint+'</div>'+
         '<div class="reimbursement-balance-breakdown"><div><small>Disetujui</small><b>'+reimbursementMoney(spent)+'</b></div><div><small>Menunggu</small><b>'+reimbursementMoney(reserved)+'</b></div></div>'+
       '</div>'+
     '</section>'+
@@ -8643,9 +9039,19 @@ function submitReimbursementRequest(){
         if(btn)btn.textContent='Mengirim pengajuan...';
         return reimbursementRpc('hr_submit_reimbursement_request',{p_category:category,p_tanggal:date,p_nominal:amount,p_catatan:note,p_lampiran:upload.storagePath}).then(function(result){
           if(!result||result.ok===false)throw new Error((result&&result.message)||'Backend belum mengonfirmasi pengajuan.');
-          toast(result.message||'Pengajuan Reimbursement berhasil dikirim.');return loadReimbursementPage();
+          toast(result.message||'Pengajuan Reimbursement berhasil dikirim.');return loadReimbursementPage(true);
         });
-      }).catch(function(err){toast(err&&err.message||'Pengajuan Reimbursement gagal dikirim.');}).finally(function(){if(btn){btn.disabled=false;updateReimbursementSubmitButton();}});
+      }).catch(function(err){
+        var rawMsg=String(err&&err.message||'Pengajuan Reimbursement gagal dikirim.');
+        var u=(window.S&&S.user)||{},p=u.employee||u.profile||u;
+        var jobCode=String(p.job_code||p.jobCode||p.kode_jabatan||u.job_code||u.jobCode||'').trim().toUpperCase();
+        var isNonHybridSuper=String(u.role||'').trim().toUpperCase()==='SUPERADMIN'&&jobCode!=='HYBRID';
+        if(isNonHybridSuper&&/hybrid/i.test(rawMsg)){
+          toast('RPC Supabase hr_submit_reimbursement_request masih membatasi pengajuan hanya untuk job_code = HYBRID. Perbarui fungsi RPC di database agar SUPERADMIN diizinkan.');
+        }else{
+          toast(rawMsg);
+        }
+      }).finally(function(){if(btn){btn.disabled=false;updateReimbursementSubmitButton();}});
     };
     reader.onerror=function(){toast('Bukti transaksi gagal dibaca. Silakan pilih ulang.');if(btn){btn.disabled=false;updateReimbursementSubmitButton();}};
     reader.readAsDataURL(file);
@@ -12764,8 +13170,31 @@ function downloadAppHtml() {
     catch (e) { return window.rhWorkRules ? window.rhWorkRules.defaultRules() : {}; }
   }
   function getActiveWorkRulesEmployees() {
-    var list = (Array.isArray(DATA.karList) && DATA.karList.length ? DATA.karList : (empUI.fullList || [])).filter(function (x) {
-      return x && String(x.akun || x.status_akun || 'AKTIF').toUpperCase() !== 'NONAKTIF';
+    var byNik = Object.create(null);
+    function mergePool(pool) {
+      if (!Array.isArray(pool)) return;
+      pool.forEach(function (raw) {
+        if (!raw || typeof raw !== 'object') return;
+        var norm = empNormalize(raw);
+        var nik = String(norm.nik || '').trim();
+        if (!nik) return;
+        var existing = byNik[nik] || { nik: nik };
+        Object.keys(norm).forEach(function (k) {
+          var val = norm[k];
+          if (val !== null && val !== undefined && String(val).trim() !== '') {
+            existing[k] = val;
+          } else if (!(k in existing)) {
+            existing[k] = val;
+          }
+        });
+        byNik[nik] = existing;
+      });
+    }
+    mergePool(DATA.karList);
+    mergePool(DATA.empList);
+    mergePool(empUI && empUI.fullList);
+    var list = Object.keys(byNik).map(function (k) { return byNik[k]; }).filter(function (x) {
+      return x && !/NON|TIDAK|INACTIVE/i.test(String(x.akun || x.status_akun || 'AKTIF').toUpperCase());
     });
     return list.slice().sort(function (a, b) {
       return String(a.nama || a.nik || '').localeCompare(String(b.nama || b.nik || ''));
@@ -12776,33 +13205,34 @@ function downloadAppHtml() {
     if (!wr) return '';
     var canWrite = isSuperAdminRole();
     var disabledAttr = canWrite ? '' : ' disabled';
+    var stdVals = wr.standardAreas.map(function (a) { return a.value; });
     var q = String(query || '').trim().toLowerCase();
     var filtered = q ? people.filter(function (x) {
       return String(x.nama || '').toLowerCase().indexOf(q) >= 0 ||
         String(x.nik || '').toLowerCase().indexOf(q) >= 0 ||
-        String(x.jobCode || x.job_code || '').toLowerCase().indexOf(q) >= 0 ||
-        String(x.jobPosition || x.job_position || x.jabatan || '').toLowerCase().indexOf(q) >= 0 ||
-        String(x.department || x.departemen || '').toLowerCase().indexOf(q) >= 0 ||
+        String(x.jobCode || x.job_code || x.kode_jabatan || '').toLowerCase().indexOf(q) >= 0 ||
+        String(x.jobPosition || empVal(x, ['job_position', 'jabatan', 'posisi']) || '').toLowerCase().indexOf(q) >= 0 ||
+        String(x.department || x.departemen || x.organization || '').toLowerCase().indexOf(q) >= 0 ||
         String(x.cabang || x.branch || '').toLowerCase().indexOf(q) >= 0;
     }) : people;
     if (!filtered.length) {
       return '<tr><td colspan="12"><div class="rk-empty">Tidak ada karyawan yang cocok.</div></td></tr>';
     }
-    var rulesMap = (draft && draft.employeeAreaRules) || {};
     return filtered.map(function (emp) {
       var nik = String(emp.nik || '').trim();
-      var jobCode = String(emp.jobCode || emp.job_code || emp.kode_jabatan || '—');
-      var jobPos = String(emp.jobPosition || emp.job_position || emp.jabatan || emp.posisi || '—');
-      var dept = String(emp.department || emp.departemen || emp.org || emp.organization || '—');
-      var rule = rulesMap[nik];
-      var isRestricted = !!(rule && rule.mode === 'RESTRICTED');
-      var allowed = isRestricted && Array.isArray(rule.allowedAreas)
-        ? rule.allowedAreas
-        : wr.standardAreas.map(function (a) { return a.value; });
-      var allAllowed = !isRestricted || wr.standardAreas.every(function (a) { return allowed.indexOf(a.value) >= 0; });
+      var jobCode = String(emp.jobCode || emp.job_code || emp.kode_jabatan || emp.kodeJabatan || '').trim() || '—';
+      var jobPos = String(emp.jobPosition || emp.job_position || emp.jabatan || emp.posisi || '').trim() || '—';
+      var dept = String(emp.department || emp.departemen || emp.org || emp.organization || '').trim() || '—';
+      var resolved = rhResolveEmployeeAreaRule(draft, emp, stdVals);
+      var isRestricted = resolved.mode === 'RESTRICTED';
+      var allowed = isRestricted && Array.isArray(resolved.allowedAreas) ? resolved.allowedAreas : stdVals;
+      var allAllowed = !isRestricted || stdVals.every(function (v) { return allowed.indexOf(v) >= 0; });
+      var sourceTag = resolved.source === 'default'
+        ? '<small style="display:block;color:#007850;font-weight:600">Default</small>'
+        : (resolved.source === 'custom' ? '<small style="display:block;color:#B77932;font-weight:600">Kustom</small>' : '');
       return '<tr data-rk-emp-matrix-row="' + escH(nik) + '">' +
         '<td><code>' + escH(nik) + '</code></td>' +
-        '<td><b>' + escH(emp.nama || nik) + '</b></td>' +
+        '<td><b>' + escH(emp.nama || nik) + '</b>' + sourceTag + '</td>' +
         '<td><code>' + escH(jobCode) + '</code></td>' +
         '<td>' + escH(jobPos) + '</td>' +
         '<td>' + escH(dept) + '</td>' +
@@ -12831,7 +13261,10 @@ function downloadAppHtml() {
       if (!workRulesUI.saving) workRulesUI.draft = cloneRules(fresh);
       paintWorkRulesPage();
     }).catch(function () { paintWorkRulesPage(); });
-    ensureKar(false).then(function () {
+    Promise.allSettled([
+      syncEmpDirectory(false),
+      ensureKar(false)
+    ]).then(function () {
       if (cur === 'rules') paintWorkRulesPage();
     }).catch(function () {});
     paintWorkRulesPage();
@@ -12846,8 +13279,9 @@ function downloadAppHtml() {
     var canWrite = isSuperAdminRole();
     var disabledAttr = canWrite ? '' : ' disabled';
     var people = getActiveWorkRulesEmployees();
-    var restrictedCount = Object.keys(draft.employeeAreaRules || {}).filter(function (nik) {
-      return draft.employeeAreaRules[nik] && draft.employeeAreaRules[nik].mode === 'RESTRICTED';
+    var stdVals = wr.standardAreas.map(function (a) { return a.value; });
+    var restrictedCount = people.filter(function (emp) {
+      return rhResolveEmployeeAreaRule(draft, emp, stdVals).mode === 'RESTRICTED';
     }).length;
 
     var html =
@@ -12886,6 +13320,7 @@ function downloadAppHtml() {
             '<div class="rk-section-head"><h3>Pembatasan Area Per Karyawan</h3><span class="rk-pill" id="rkRuleRestrictedCount">' + (restrictedCount ? (restrictedCount + ' dibatasi') : 'Semua diizinkan') + '</span></div>' +
             '<div class="rk-rules-matrix-toolbar">' +
               '<input type="search" id="rkRuleEmpSearch" class="rk-in" placeholder="Cari NIK, nama karyawan, jobcode, jabatan, departemen…" value="' + escH(workRulesUI.empQuery) + '">' +
+              (canWrite ? '<button type="button" class="rk-btn ghost" id="rkRulesResetDefaultsBtn">Reset Default Area</button>' : '') +
             '</div>' +
             '<div class="rk-table-wrap rk-rules-matrix-wrap"><table class="rk-table rk-rules-matrix-table"><thead><tr><th>NIK</th><th>Nama Karyawan</th><th>Jobcode</th><th>Jabatan</th><th>Departemen</th><th>Area 1</th><th>Area 2</th><th>Area 3</th><th>Area 4</th><th>Area Lain</th><th>Area Sekitar</th><th>Izinkan Semua</th></tr></thead><tbody id="rkRuleEmpMatrixBody">' +
               renderWorkRulesEmpMatrixRows(draft, people, workRulesUI.empQuery) +
@@ -12937,6 +13372,13 @@ function downloadAppHtml() {
         var navBtn = ev.target.closest ? ev.target.closest('[data-rk-rules-nav]') : null;
         if (navBtn) {
           goPage(navBtn.getAttribute('data-rk-rules-nav'));
+          return;
+        }
+        if (ev.target && ev.target.id === 'rkRulesResetDefaultsBtn') {
+          if (!isSuperAdminRole()) { rkToast('Hanya Superadmin yang dapat mengatur ulang aturan default.'); return; }
+          if (workRulesUI.draft) workRulesUI.draft.employeeAreaRules = {};
+          paintWorkRulesPage();
+          rkToast('Aturan per karyawan dikembalikan ke default departemen & jobcode (klik Simpan untuk menyimpan).');
           return;
         }
         if (ev.target && ev.target.id === 'rkRulesReloadBtn') {
@@ -12992,19 +13434,23 @@ function downloadAppHtml() {
           var isAll = matrixCb.getAttribute('data-rk-emp-matrix-all') === '1';
           var areaVal = matrixCb.getAttribute('data-rk-emp-matrix-area') || '';
           var stdVals = window.rhWorkRules.standardAreas.map(function (a) { return a.value; });
+          var activePeople = getActiveWorkRulesEmployees();
+          var empObj = activePeople.find(function (p) { return String(p.nik || '').trim() === String(nikKey || '').trim(); }) || { nik: nikKey };
+          var defRule = rhDefaultAreaRuleForEmployee(empObj);
           workRulesUI.draft.employeeAreaRules = rhApplyWorkRuleRowMutation(
             workRulesUI.draft.employeeAreaRules,
             nikKey,
             areaVal,
             !!matrixCb.checked,
             isAll,
-            stdVals
+            stdVals,
+            defRule ? { hasDefaultRule: true, defaultAllowedAreas: defRule.allowedAreas } : null
           );
+          var resolvedNext = rhResolveEmployeeAreaRule(workRulesUI.draft, empObj, stdVals);
           var rowEl = matrixCb.closest ? matrixCb.closest('tr[data-rk-emp-matrix-row]') : null;
           if (rowEl) {
-            var nextRule = workRulesUI.draft.employeeAreaRules[nikKey];
-            var nextRestricted = !!(nextRule && nextRule.mode === 'RESTRICTED');
-            var nextAllowed = nextRestricted && Array.isArray(nextRule.allowedAreas) ? nextRule.allowedAreas : stdVals;
+            var nextRestricted = resolvedNext.mode === 'RESTRICTED';
+            var nextAllowed = nextRestricted && Array.isArray(resolvedNext.allowedAreas) ? resolvedNext.allowedAreas : stdVals;
             rowEl.querySelectorAll('[data-rk-emp-matrix-area]').forEach(function (cb) {
               cb.checked = !nextRestricted || nextAllowed.indexOf(cb.getAttribute('data-rk-emp-matrix-area')) >= 0;
             });
@@ -13013,8 +13459,8 @@ function downloadAppHtml() {
           }
           var cntBadge = document.getElementById('rkRuleRestrictedCount');
           if (cntBadge) {
-            var nRes = Object.keys(workRulesUI.draft.employeeAreaRules || {}).filter(function (k) {
-              return workRulesUI.draft.employeeAreaRules[k] && workRulesUI.draft.employeeAreaRules[k].mode === 'RESTRICTED';
+            var nRes = activePeople.filter(function (p) {
+              return rhResolveEmployeeAreaRule(workRulesUI.draft, p, stdVals).mode === 'RESTRICTED';
             }).length;
             cntBadge.textContent = nRes ? (nRes + ' dibatasi') : 'Semua diizinkan';
           }
@@ -14195,7 +14641,9 @@ function downloadAppHtml() {
           '<input class="rk-in" id="rkEmpQ" placeholder="Cari nama / NIK..." aria-label="Cari karyawan" style="width:240px">' +
           '<select class="rk-in" id="rkEmpOrg" aria-label="Filter organisasi"><option value="">Semua Organisasi</option></select>' +
           '<select class="rk-in" id="rkEmpSt" aria-label="Filter status"><option value="">Semua Status</option><option value="AKTIF">Aktif</option><option value="NONAKTIF">Tidak Aktif</option></select>' +
-          '<span style="flex:1"></span><button class="rk-btn" id="rkEmpAdd" type="button">+ Tambah Karyawan</button>' +
+          '<span style="flex:1"></span>' +
+          '<button class="rk-btn" id="rkEmpExportXlsx" type="button">Ekspor XLSX</button>' +
+          '<button class="rk-btn" id="rkEmpAdd" type="button">+ Tambah Karyawan</button>' +
         '</div>' +
         '<div id="rkEmpNotice" style="display:none;margin:0 0 12px"></div>' +
         '<div class="rk-chipbar" id="rkEmpSummary" style="display:none" aria-hidden="true"></div>' +
@@ -14224,6 +14672,7 @@ function downloadAppHtml() {
       document.getElementById('rkEmpQ').addEventListener('input', function () { empUI.q = this.value; paintEmpRows(); });
       document.getElementById('rkEmpOrg').addEventListener('change', function () { empUI.org = this.value; paintEmpRows(); });
       document.getElementById('rkEmpSt').addEventListener('change', function () { empUI.st = this.value; paintEmpRows(); });
+      document.getElementById('rkEmpExportXlsx').addEventListener('click', function () { exportEmployeePersonalFilesXlsx(); });
       document.getElementById('rkEmpAdd').style.display = isSuperAdminRole() ? 'inline-flex' : 'none';
       document.getElementById('rkEmpAdd').addEventListener('click', function () {
         if (!isSuperAdminRole()) { rkToast('Akses lihat saja. Hanya Superadmin dapat menambah karyawan.'); return; }
@@ -19108,6 +19557,59 @@ function renderIncentiveFormulaPage(){
       return todo.length?fallbackPerEmployee(todo):rows;
     });
   }
+  async function exportEmployeePersonalFilesXlsx(){
+    var btn=document.getElementById('rkEmpExportXlsx');
+    var list=(typeof empFiltered==='function'?empFiltered():empCurrentList()).map(empNormalize).filter(function(x){return x.nik;});
+    if(!list.length){rkToast('Tidak ada data karyawan untuk diekspor.');return;}
+    if(empUI.sortKey){
+      var sortKey=empUI.sortKey,sortDir=empUI.sortDir==='desc'?-1:1;
+      list=list.slice().sort(function(a,b){
+        var av=String(empSortValue(a,sortKey)==null?'':empSortValue(a,sortKey)).trim();
+        var bv=String(empSortValue(b,sortKey)==null?'':empSortValue(b,sortKey)).trim();
+        var cmp=av.localeCompare(bv,undefined,{numeric:true,sensitivity:'base'});
+        if(!cmp&&sortKey!=='nama')cmp=String(empSortValue(a,'nama')||'').localeCompare(String(empSortValue(b,'nama')||''),undefined,{sensitivity:'base'});
+        return cmp*sortDir;
+      });
+    }
+    if(btn){btn.disabled=true;btn.textContent='Menyiapkan XLSX...';}
+    try{
+      var extraMap=Object.assign({},empUI.detailExtraByNik||{},pfileUI.extraByNik||{});
+      try{
+        var batch=await rpcOptional('hr_get_personal_file_batch',{p_niks:list.map(function(x){return x.nik;})});
+        var records=Array.isArray(batch)?batch:(batch&&(batch.records||batch.rows||batch.employees||batch.items||batch.data));
+        if(Array.isArray(records))records.forEach(function(rec){
+          var profile=rec&&(rec.profile||rec.employee||rec.karyawan||rec.personalFile)||rec;
+          var nik=String((rec&&(rec.employee_id||rec.nik||rec.p_nik))||(profile&&(profile.employee_id||profile.nik))||'').trim();
+          if(!nik)return;
+          pfileUI.extraByNik[nik]=rec;pfileUI.loadedByNik[nik]=Date.now();extraMap[nik]=rec;
+        });
+      }catch(_){}
+      var todo=list.filter(function(x){return !extraMap[x.nik];});
+      if(todo.length){
+        var cursor=0,workers=[];
+        var runWorker=async function(){
+          while(cursor<todo.length){
+            var emp=todo[cursor++];
+            try{
+              var rec=await ensurePfileExtra(emp.nik);
+              if(rec)extraMap[emp.nik]=rec;
+            }catch(_){}
+          }
+        };
+        for(var w=0;w<Math.min(4,todo.length);w++)workers.push(runWorker());
+        await Promise.all(workers);
+      }
+      var dirByNik=Object.create(null);
+      empCurrentList().map(empNormalize).forEach(function(e){if(e.nik)dirByNik[e.nik]=e;});
+      var aoa=rhBuildPersonalFileExportRows(list,extraMap,dirByNik);
+      var widths=[14,26,18,18,16,13,13,12,16,12,14,15,15,24,34,10,34,18,14,22,22,16,12,10,10,16,13,12,13,14,24,28,12,14,22,14,14,14,16,18,18,16,18,10,14,14,34,34,34,34,34];
+      downloadXlsx('Daftar_Karyawan_Personal_File_'+rhTodayLocalIso()+'.xlsx','Personal File Karyawan',aoa,widths);
+    }catch(e){
+      rkToast('Gagal mengekspor XLSX: '+(e&&e.message||e));
+    }finally{
+      if(btn){btn.disabled=false;btn.textContent='Ekspor XLSX';}
+    }
+  }
   function printAllEmployeeRecords(){
     var rows=empCurrentList().map(empNormalize).filter(function(x){return x.nik;});if(!rows.length){rkToast('Daftar karyawan belum tersedia.');return;}
     var body=document.getElementById('rkPfBody');if(!body)return;body.innerHTML='<div class="rk-loading">Menyiapkan Personal File semua karyawan…</div>';
@@ -22553,12 +23055,14 @@ body.rh-desk-on .rk-cuti-detail-actions button:disabled {
   body.rh-desk-on .rk-rules-matrix-toolbar {
     margin: 2px 0 12px;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
   }
   body.rh-desk-on .rk-rules-matrix-toolbar input.rk-in {
+    flex: 1 1 300px;
     width: 100%;
-    max-width: 360px;
+    max-width: 440px;
     padding: 8px 13px;
     font-size: 13px;
     border: 1.5px solid var(--rk-line);

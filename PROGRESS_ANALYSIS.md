@@ -202,5 +202,71 @@ Dokumen ini mencatat seluruh hasil analisa teknis per segmen kode, akar masalah 
 - `/sw.js`: disinkronkan ke `RH_SW_RELEASE = 'v83-hris-opt'`, `RH_EXPECTED_HTML_RELEASE = 'v14.9.6-hris-opt'`, `RH_SHELL_CACHE = 'rehholz-app-shell-v83'`.
 - `/tests/pure-logic.test.mjs`: penambahan unit test untuk `rhReimbursementCanSubmitUser`, `rhCanActReimbursementRow`, `rhShouldCacheReadRpc`, `rhReadTtlForFnPure`, `rhActivityLogSignature`, dan routing desktop reimbursement.
 
+---
+
+## Analisa & Rencana Lanjutan (`v14.9.7-hris-area-xlsx-reim`)
+
+### Segmen L — Hasil Reading & Akar Masalah (5 Poin Permintaan)
+
+1. **Kolom `Jobcode` Kosong pada Konfigurasi Area ("Pembatasan Area Per Karyawan")**:
+   - **Hasil Reading (`index.html`)**:
+     - `getActiveWorkRulesEmployees()` (baris 12766–12773) memprioritaskan `DATA.karList` (`Array.isArray(DATA.karList) && DATA.karList.length ? DATA.karList : (empUI.fullList || [])`).
+     - `renderWorkRulesPage()` (baris 12834) hanya memanggil `ensureKar(false)` (`loadKaryawanMgr` -> RPC `get_karyawan_summary`) dan tidak memanggil `syncEmpDirectory(false)` (`hr_get_employee_directory`).
+     - RPC `get_karyawan_summary` hanya mengembalikan kolom ringkas (`nik, nama, branch, org, level, posisi, statusKerja, akun, faceVer`) tanpa `job_code`/`jobCode`, sedangkan `hr_get_employee_directory` (`empUI.fullList` / `DATA.empList`) memiliki `job_code` & `jobCode` lengkap.
+   - **Solusi**:
+     - Ubah `renderWorkRulesPage()` agar memuat `syncEmpDirectory(false)` dan `ensureKar(false)`.
+     - Ubah `getActiveWorkRulesEmployees()` agar menggabungkan `DATA.karList`, `DATA.empList`, dan `empUI.fullList` per `nik` (dinormalisasi lewat `empNormalize`), memprioritaskan atribut lengkap dari direktori (`jobCode`, `job_code`, `job_position`, `department`, `status_akun`).
+
+2. **Default Pembatasan Area Berdasarkan Departemen & Jobcode**:
+   - **Aturan Default yang Diminta**:
+     - Departemen `Purchasing` (termasuk ejaan `Purcashing`): **Tutup Semua Area** (`allowedAreas: []`).
+     - Departemen `Construction Installation` untuk Jobcode `SS`, `SM`, `PM`: **Area 1–4 & Area Sekitar** (`['Area 1', 'Area 2', 'Area 3', 'Area 4', 'Area Sekitar']`).
+     - Jobcode `STAFF`, `MGR`, `HYBRID`, `WFA` (selain departemen Purchasing): **Area Sekitar & Area Lainnya** (`['Area Sekitar', 'Area lainnya']`).
+   - **Desain Teknis**:
+     - Tambahkan pure helpers `rhDefaultAreaRuleForEmployee(emp)` dan `rhResolveEmployeeAreaRule(rules, empOrNik, standardAreaValues)` di `<script type="module">` dan ekspor ke `window` + `window.rhWorkRules`.
+     - Perbarui `rhNormalizeWorkRules()` agar mempertahankan override eksplisit `{ mode: 'ALL' }` sehingga admin tetap bisa mengklik "Izinkan Semua" untuk karyawan yang terkena default.
+     - Perbarui `rhApplyWorkRuleRowMutation(...)` agar mendukung argumen opsional ke-7 (`{ defaultAllowedAreas, hasDefaultRule }`) tanpa merusak kompatibilitas 6 argumen pada unit test yang sudah ada.
+     - Perbarui `rhGetAllowedAreasForUser(nik, context)`, `renderWorkRulesEmpMatrixRows()`, `paintWorkRulesPage()`, dan tambahkan tombol `Reset Default Aturan` (`#rkRulesResetDefaultsBtn`) untuk mengembalikan baris ke default departemen/jobcode.
+
+3. **Ekspor XLSX (Tombol Hijau) pada Daftar Karyawan dengan Kolom Lengkap Personal File Karyawan**:
+   - **Hasil Reading (`index.html`)**:
+     - `renderEmpPage()` (baris 14194–14199) baru memiliki input cari, filter organisasi, filter status, dan tombol `+ Tambah Karyawan` (`.rk-btn`, berwarna hijau `#007850`).
+     - `downloadXlsx(filename, sheetName, rows, columnWidths)` (baris 16419) sudah tersedia dengan SheetJS (`xlsx@0.18.5`).
+     - `ensurePfileExtrasBatch(rows)` (baris 19097) melempar error jika ada 1 karyawan gagal diambil dari `hr_get_personal_file`, sehingga untuk ekspor direktori lebih aman melakukan best-effort batch + merge data direktori agar semua baris tetap terekspor utuh (tanpa rahasia/PIN/biometrik).
+   - **Solusi**:
+     - Tambahkan tombol hijau `.rk-btn` `#rkEmpExportXlsx` (`Ekspor XLSX`) di toolbar `#rkp-emp`.
+     - Tambahkan pure helper `rhBuildPersonalFileExportRows(employees, extraByNik, directoryByNik)` yang mengekspor seluruh 51 kolom Personal File Karyawan (Identitas & Data Pribadi, Kontak & Alamat KTP/Domisili, Data Pekerjaan, Atasan/Penyetuju & Manager, Kontrak & Masa Kerja, BPJS/NPWP/Bank, SP, Keluarga, Kontak Darurat, Riwayat Pendidikan, Riwayat Jabatan, Riwayat Kontrak) tanpa PIN/password/biometrik.
+
+4 & 5. **Saldo & Pengajuan Reimbursement untuk Superadmin (Non-HYBRID)**:
+   - **Hasil Reading (`index.html`)**:
+     - Saat Superadmin non-HYBRID membuka Reimbursement, `loadReimbursementPage()` (baris 8511) memanggil `hr_get_my_reimbursement_balance` yang di sisi Supabase SQL mengembalikan `{ ok: false, message: "Modul reimbursement hanya tersedia untuk karyawan HYBRID." }`, sehingga halaman berhenti pada kartu error `"Saldo Reimbursement belum dapat dimuat."`.
+     - Sementara itu, RPC `hr_get_reimbursement_limits` (batas Entertain & Transport) dan `admin_get_reimbursement_records` (riwayat pengajuan per `p_employee_id`) sudah terbuka untuk `SUPERADMIN`.
+   - **Solusi**:
+     - Tambahkan pure helpers `rhPayrollPeriodForDate(dateIso)` (periode payroll tgl 6–5) dan `rhBuildFallbackReimbursementBalance(limits, records, period)`.
+     - Pada `loadReimbursementPage()` & `loadMyReimbursementRequests()`, bila `hr_get_my_reimbursement_balance` / `hr_get_my_reimbursement_requests` ditolak dengan pesan pembatasan `HYBRID` untuk user `SUPERADMIN`, otomatis fallback mengambil `hr_get_reimbursement_limits` + `admin_get_reimbursement_records` milik akun Superadmin tersebut sehingga saldo Entertain/Transport, tab kategori, form pengajuan, dan riwayat tampil penuh.
+     - Catatan backend: untuk aksi `submitReimbursementRequest()` (`hr_submit_reimbursement_request`), pemeriksaan `job_code = 'HYBRID'` berada di fungsi SQL Supabase (`SECURITY DEFINER`) yang tidak dapat diubah dari repositori client karena tidak ada kredensial `service_role`/SQL Supabase di proyek ini; pesan error saat submit akan dijelaskan secara ringkas apabila RPC Supabase belum dilonggarkan untuk `role = 'SUPERADMIN'`.
 
 
+
+
+### Ringkasan Perubahan Kode (`v14.9.7-hris-area`)
+
+1. **`/index.html`**:
+   - Marker rilis diperbarui ke `v14.9.7-hris-area` (`RH_DISPLAY_VERSION = 'v14.9.7'`, registrasi SW `./sw.js?v=84`).
+   - Menambahkan helper murni (`rhDefaultAreaRuleForEmployee`, `rhResolveEmployeeAreaRule`, `rhPayrollPeriodForDate`, `rhBuildFallbackReimbursementBalance`, `rhBuildPersonalFileExportRows`) dan memperluas `rhApplyWorkRuleRowMutation` dengan parameter opsional `defaultOptions` agar kompatibel dengan default area maupun override `Izinkan Semua`.
+   - Memperbarui `rhNormalizeWorkRules()`, `rhFindEmployeeForAreaRule()`, `rhGetAllowedAreasForUser()`, `renderWorkRulesPage()`, `getActiveWorkRulesEmployees()` (menggabungkan `DATA.karList`, `DATA.empList`, dan `empUI.fullList`), `renderWorkRulesEmpMatrixRows()`, dan `paintWorkRulesPage()` + tombol `#rkRulesResetDefaultsBtn` + pelebaran input cari `#rkRuleEmpSearch` (`flex: 1 1 300px; max-width: 440px`).
+   - Memperbarui `renderEmpPage()` (menambahkan tombol hijau `.rk-btn` `#rkEmpExportXlsx` = `Ekspor XLSX`) dan menambahkan `exportEmployeePersonalFilesXlsx()` (ekspor 51 kolom lengkap Personal File Karyawan tanpa PIN/password/biometrik).
+   - Memperbarui `loadMyReimbursementRequests()`, `loadReimbursementPage()`, `paintReimbursementPage()`, dan `submitReimbursementRequest()` agar `SUPERADMIN` non-HYBRID tetap dapat memuat saldo (melalui fallback `hr_get_reimbursement_limits` + `admin_get_reimbursement_records`), menampilkan riwayat & formulir pengajuan, serta memberikan pesan diagnostik jelas jika RPC Supabase `hr_submit_reimbursement_request` masih membatasi `job_code = 'HYBRID'`.
+2. **`/sw.js`**:
+   - Disinkronkan ke `RH_SW_RELEASE = 'v84-hris-area'`, `RH_EXPECTED_HTML_RELEASE = 'v14.9.7-hris-area'`, `RH_SHELL_CACHE = 'rehholz-app-shell-v84'`.
+3. **`/tests/pure-logic.test.mjs`**:
+   - Menambahkan 5 suite unit test baru untuk default area per departemen/jobcode (termasuk prioritas Purchasing/Purcashing & Construction Installation `SS`/`SM`/`PM` vs `STAFF`/`MGR`/`HYBRID`/`WFA`), override kustom vs default, perhitungan periode payroll 6–5 & saldo fallback Reimbursement, struktur 51 kolom Personal File XLSX bebas rahasia, dan wiring elemen UI baru.
+
+### Hasil Verifikasi (`v14.9.7-hris-area`)
+- **Unit Test (`node --test tests/pure-logic.test.mjs`)**: **18/18 PASS**.
+- **Build & Lint (`compile_applet`, `lint_applet`)**: **Berhasil tanpa error**.
+- **Verifikasi Browser Headless Chromium (`playwright-cli`, `1440x900`)**:
+  - Konfigurasi Area (`#rkp-rules`): kolom `Jobcode` terisi (`DIR`, `SS`, `PM`, `STAFF`), badge `4 dibatasi`, `Default`/`Kustom`, toggle `Izinkan Semua`, dan tombol `Reset Default Area` berfungsi dengan benar.
+  - Daftar Karyawan (`#rkp-emp`): tombol hijau `Ekspor XLSX` tampil rapi di samping `+ Tambah Karyawan`, mengunduh `Daftar_Karyawan_Personal_File_2026-11-30.xlsx` dengan 51 kolom lengkap Personal File tanpa field rahasia/PIN.
+  - Reimbursement (`#reimbursementApp`): saat `hr_get_my_reimbursement_balance` mengembalikan penolakan `HYBRID` pada akun `SUPERADMIN` non-HYBRID, halaman tetap memuat saldo Entertain/Transport dari batas aktif & riwayat pengajuan tanpa terhenti pada `"Saldo Reimbursement belum dapat dimuat."`.
+  - Perbaikan UI pasca-inspeksi visual: melebarkan `#rkRuleEmpSearch` (`flex: 1 1 300px; max-width: 440px`) agar placeholder tidak terpotong, lalu diverifikasi ulang setelah restart server.

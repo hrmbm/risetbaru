@@ -264,3 +264,188 @@ test('rhActivityLogSignature produces deterministic normalized keys for log dedu
     '|EVENT|SYSTEM|||SUCCESS'
   );
 });
+
+test('rhDefaultAreaRuleForEmployee applies department and jobcode defaults with Purchasing priority', () => {
+  const { rhDefaultAreaRuleForEmployee } = loadPureHelpersFromHtml();
+  const plain = (v) => JSON.parse(JSON.stringify(v));
+
+  // Purchasing (and user typo Purcashing) closes all areas regardless of jobcode
+  const purch1 = plain(rhDefaultAreaRuleForEmployee({ department: 'Purchasing', jobCode: 'STAFF' }));
+  assert.equal(purch1.mode, 'RESTRICTED');
+  assert.deepEqual(purch1.allowedAreas, []);
+
+  const purch2 = plain(rhDefaultAreaRuleForEmployee({ departemen: 'Purcashing', job_code: 'MGR' }));
+  assert.equal(purch2.mode, 'RESTRICTED');
+  assert.deepEqual(purch2.allowedAreas, []);
+
+  // Construction Installation SS/SM/PM => Area 1-4 & Area Sekitar
+  for (const jc of ['SS', 'SM', 'PM']) {
+    const ci = plain(rhDefaultAreaRuleForEmployee({ department: 'Construction Installation', jobCode: jc }));
+    assert.equal(ci.mode, 'RESTRICTED');
+    assert.deepEqual(ci.allowedAreas, ['Area 1', 'Area 2', 'Area 3', 'Area 4', 'Area Sekitar']);
+  }
+
+  // STAFF/MGR/HYBRID/WFA => Area Sekitar & Area lainnya
+  for (const jc of ['STAFF', 'Mgr', 'Hybrid', 'WFA']) {
+    const gen = plain(rhDefaultAreaRuleForEmployee({ department: 'Operasional', jobCode: jc }));
+    assert.equal(gen.mode, 'RESTRICTED');
+    assert.deepEqual(gen.allowedAreas, ['Area Sekitar', 'Area lainnya']);
+  }
+
+  // Other departments/jobcodes have no default restriction
+  assert.equal(rhDefaultAreaRuleForEmployee({ department: 'Construction Installation', jobCode: 'TECH' }), null);
+  assert.equal(rhDefaultAreaRuleForEmployee({ department: 'HRGA', jobCode: 'DIR' }), null);
+});
+
+test('rhResolveEmployeeAreaRule and rhApplyWorkRuleRowMutation handle custom overrides over defaults', () => {
+  const { rhResolveEmployeeAreaRule, rhApplyWorkRuleRowMutation } = loadPureHelpersFromHtml();
+  const allAreas = ['Area 1', 'Area 2', 'Area 3', 'Area 4', 'Area lainnya', 'Area Sekitar'];
+  const plain = (v) => JSON.parse(JSON.stringify(v));
+  const emp = { nik: '2001', department: 'Construction Installation', jobCode: 'SS' };
+
+  const defResolved = plain(rhResolveEmployeeAreaRule({ employeeAreaRules: {} }, emp, allAreas));
+  assert.equal(defResolved.mode, 'RESTRICTED');
+  assert.equal(defResolved.source, 'default');
+  assert.deepEqual(defResolved.allowedAreas, ['Area 1', 'Area 2', 'Area 3', 'Area 4', 'Area Sekitar']);
+
+  // Unchecking Area 1 on a defaulted employee starts from defaultAllowedAreas, not allAreas
+  let map = rhApplyWorkRuleRowMutation(
+    {},
+    '2001',
+    'Area 1',
+    false,
+    false,
+    allAreas,
+    { hasDefaultRule: true, defaultAllowedAreas: defResolved.allowedAreas }
+  );
+  assert.deepEqual(plain(map['2001']), {
+    mode: 'RESTRICTED',
+    allowedAreas: ['Area 2', 'Area 3', 'Area 4', 'Area Sekitar']
+  });
+
+  // Toggling "Izinkan Semua" persists explicit mode ALL so default does not re-restrict it
+  map = rhApplyWorkRuleRowMutation(
+    map,
+    '2001',
+    '',
+    true,
+    true,
+    allAreas,
+    { hasDefaultRule: true, defaultAllowedAreas: defResolved.allowedAreas }
+  );
+  assert.deepEqual(plain(map['2001']), { mode: 'ALL', allowedAreas: [] });
+  const overrideResolved = plain(rhResolveEmployeeAreaRule({ employeeAreaRules: map }, emp, allAreas));
+  assert.equal(overrideResolved.mode, 'ALL');
+  assert.equal(overrideResolved.source, 'custom');
+  assert.deepEqual(overrideResolved.allowedAreas, allAreas);
+});
+
+test('rhPayrollPeriodForDate and rhBuildFallbackReimbursementBalance compute 6th-to-5th balance accurately', () => {
+  const { rhPayrollPeriodForDate, rhBuildFallbackReimbursementBalance } = loadPureHelpersFromHtml();
+  const plain = (v) => JSON.parse(JSON.stringify(v));
+
+  assert.deepEqual(plain(rhPayrollPeriodForDate('2026-11-05')), {
+    start_date: '2026-10-06',
+    end_date: '2026-11-05'
+  });
+  assert.deepEqual(plain(rhPayrollPeriodForDate('2026-11-06')), {
+    start_date: '2026-11-06',
+    end_date: '2026-12-05'
+  });
+
+  const period = rhPayrollPeriodForDate('2026-11-29');
+  const bal = plain(rhBuildFallbackReimbursementBalance(
+    { entertain_limit: 2000000, transport_limit: 1000000 },
+    [
+      { category: 'ENTERTAIN', request_date: '2026-11-10', amount: 300000, status: 'DISETUJUI' },
+      { category: 'ENTERTAIN', request_date: '2026-11-15', amount: 250000, status: 'PENDING_HR' },
+      { category: 'ENTERTAIN', request_date: '2026-11-20', amount: 999999, status: 'DITOLAK' },
+      { category: 'ENTERTAIN', request_date: '2026-10-20', amount: 500000, status: 'DISETUJUI' },
+      { category: 'TRANSPORT', request_date: '2026-11-21', amount: 1500000, status: 'APPROVED' }
+    ],
+    period
+  ));
+  assert.equal(bal.ok, true);
+  assert.equal(bal._fallbackFromLimits, true);
+  assert.deepEqual(bal.entertain, {
+    budget: 2000000,
+    spent: 300000,
+    pending_reserved: 250000,
+    available: 1450000
+  });
+  assert.deepEqual(bal.transport, {
+    budget: 1000000,
+    spent: 1500000,
+    pending_reserved: 0,
+    available: 0
+  });
+});
+
+test('rhBuildPersonalFileExportRows builds full 51-column Personal File export without secrets', () => {
+  const { rhBuildPersonalFileExportRows } = loadPureHelpersFromHtml();
+  const employees = [
+    {
+      nik: '1001',
+      nama: 'Budi Santoso',
+      department: 'Construction Installation',
+      job_position: 'Site Supervisor',
+      job_level: 'Supervisor',
+      jobCode: 'SS',
+      branch: 'Surabaya',
+      employment_status: 'PERMANENT',
+      status_akun: 'AKTIF',
+      role: 'KARYAWAN',
+      atasanId: '0002',
+      face_registered: true
+    }
+  ];
+  const extraByNik = {
+    '1001': {
+      profile: {
+        ktp_number: '35780001',
+        npwp: '12.345.678',
+        gender: 'MALE',
+        join_date: '2024-01-10',
+        pin: '999999',
+        pin_hash: 'secret-hash',
+        password: 'secret-password',
+        face_descriptor: '[0.1,0.2]'
+      },
+      family: [{ name: 'Siti', relationship: 'Istri', phone: '08111' }],
+      emergencyContacts: [{ name: 'Andi', relationship: 'Kakak', phone: '08222', address: 'Jl. Melati' }],
+      educationHistory: [{ qualification: 'S1', institution: 'ITS', start_date: '2016-08-01', end_date: '2020-07-01' }],
+      jobHistory: [{ job_position: 'Junior SS', company: 'ReHolz', start_date: '2024-01-10' }],
+      contractHistory: [{ contract_type: 'PKWTT', start_date: '2024-01-10' }]
+    }
+  };
+  const dirByNik = { '0002': { nik: '0002', nama: 'Direktur Utama' } };
+
+  const aoa = rhBuildPersonalFileExportRows(employees, extraByNik, dirByNik);
+  assert.equal(aoa.length, 2);
+  assert.equal(aoa[0].length, 51);
+  assert.equal(aoa[1].length, 51);
+  const serialized = JSON.stringify(aoa);
+  assert.ok(!/999999|secret-hash|secret-password|0\.1,0\.2/.test(serialized), 'Must exclude sensitive fields');
+  assert.equal(aoa[1][0], '1001');
+  assert.equal(aoa[1][1], 'Budi Santoso');
+  assert.equal(aoa[1][6], 'Laki-laki');
+  assert.equal(aoa[1][22], 'SS');
+  assert.equal(aoa[1][26], 'Tetap');
+  assert.equal(aoa[1][31], '0002 - Direktur Utama');
+  assert.equal(aoa[1][32], 'Terdaftar');
+  assert.match(aoa[1][46], /Siti · Istri/);
+  assert.match(aoa[1][47], /Andi · Kakak/);
+  assert.match(aoa[1][48], /S1 · ITS/);
+  assert.match(aoa[1][49], /Junior SS · ReHolz/);
+  assert.match(aoa[1][50], /PKWTT · 2024-01-10/);
+});
+
+test('Work Rules Jobcode merge, green XLSX export button, and Superadmin balance fallback are wired in index.html', () => {
+  assert.ok(html.includes('id="rkEmpExportXlsx"'), 'Green XLSX export button id exists');
+  assert.ok(html.includes('id="rkRulesResetDefaultsBtn"'), 'Reset Default Area button exists');
+  assert.ok(html.includes('mergePool(empUI && empUI.fullList)'), 'Work rules merges directory employees for jobcode');
+  assert.ok(html.includes('syncEmpDirectory(false)'), 'renderWorkRulesPage syncs employee directory');
+  assert.ok(html.includes('rhBuildFallbackReimbursementBalance(limitsData'), 'Reimbursement page uses limits fallback for Superadmin');
+  assert.ok(html.includes('exportEmployeePersonalFilesXlsx'), 'exportEmployeePersonalFilesXlsx helper exists');
+});
+
